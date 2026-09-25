@@ -201,7 +201,7 @@ codes — and a concrete next step.
 | --- | --- | --- |
 | Codex rollout JSONL (Desktop originator) | supported | cli 0.142.3 – 0.153.0; review snapshot 54 local files, 48 sessions, ~83k lines (2026-06-30 → 2026-09-05). Sessions without `CommandExecution` events (older format) run with HC-02/HC-03 UNPROVABLE, disclosed. |
 | Codex CLI (`codex_cli_rs` originator) | expected compatible, **not yet verified** — no local samples | pending real samples |
-| Claude Code (`~/.claude/projects`) | detected, **not yet supported** | adapter ships after validation against real samples |
+| Claude Code (`~/.claude/projects`) | supported for duplicate, retry, and error-run checks; token accounting is **UNPROVABLE** | Claude Code v1 adapter tests; transcripts carry per-request usage but no cumulative session counter |
 
 New cli versions are handled defensively: unknown event types are accounted
 (`unknown type` counts), never silently dropped.
