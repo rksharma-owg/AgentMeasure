@@ -1,0 +1,45 @@
+{
+  "spec": "anthropic-stream-usage-v1",
+  "description": "Prompt-side usage is carried by message_start in Anthropic SSE streams.",
+  "vectors": [
+    {
+      "id": "message-start-carries-input-usage",
+      "input": {
+        "sse": [
+          "event: message_start",
+          "data: {\"type\":\"message_start\",\"message\":{\"usage\":{\"input_tokens\":120,\"cache_creation_input_tokens\":8,\"cache_read_input_tokens\":32,\"output_tokens\":1}}}",
+          "",
+          "event: message_delta",
+          "data: {\"type\":\"message_delta\",\"usage\":{\"output_tokens\":24}}",
+          ""
+        ]
+      },
+      "expect": {
+        "verdict": "PASS",
+        "check": "input-usage-present",
+        "input_tokens": 120,
+        "cache_creation_input_tokens": 8,
+        "cache_read_input_tokens": 32,
+        "output_tokens": 24
+      }
+    },
+    {
+      "id": "message-delta-only-lacks-input-usage",
+      "input": {
+        "sse": [
+          "event: message_start",
+          "data: {\"type\":\"message_start\",\"message\":{\"usage\":{\"output_tokens\":1}}}",
+          "",
+          "event: message_delta",
+          "data: {\"type\":\"message_delta\",\"usage\":{\"output_tokens\":24}}",
+          ""
+        ]
+      },
+      "expect": {
+        "verdict": "FAIL",
+        "check": "input-usage-present",
+        "reason": "message_start has no prompt-side input bucket"
+      }
+    }
+  ]
+}
