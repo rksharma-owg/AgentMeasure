@@ -18,7 +18,7 @@ Verovo 是给 AI 服务买方用的开源核账与交付核验旗舰（**466★*
 
 <!--OVO:verovo-stable-->
 ```bash
-pipx install verovo==2.1.2
+pipx install verovo==2.2.0
 verovo review --sample
 ```
 <!--/OVO:verovo-stable-->

@@ -1,3 +1,11 @@
+## 2.2.0 — 2026-12-28
+
+### Added / Changed
+
+- **Unified 8-Group CLI Grammar (`verovo.cli_grammar`)**: Organizes Verovo's healthcheck, buyer ledger (`verovo-ledger` absorbed under `verovo ledger`), CPAO, offline Proof Bundle verification, zero-payola route/content benchmarks (`verovo bench`), and optimization monitors under 8 intuitive domain groups (`--help-all` for full flat command list), while keeping bare `verovo` defaulting to 30-second local `check`.
+- **Independent Buyer Period Eligibility Recalculation (`buyer_ledger.period_recalculation`)**: Replays period eligibility independently across updated usage/billing/refund records with deterministic auditability.
+- **3+1 Portfolio Alignment**: Updated README, SKILL.md, and Proof Bundle verification positioning.
+
 ## 2.1.2 — 2026-12-26
 
 ### Fixed
