@@ -234,13 +234,13 @@ Verovo 正在**渐进标准化**从发现与选择、经执行到效用与价值
 ## 试用标准
 
 ```bash
-git clone https://github.com/roy-tong/verovo && cd Verovo
+git clone https://github.com/roy-tong/Verovo && cd Verovo
 python3 conformance/runners/run_metrics.py   # 指标 vectors（M2.2 / M2.5 / M4.1）
 python3 verify_vectors.py                     # verification / correlation / operation vectors
 python3 registry/validate_entities.py         # 校验机器可读 registry
 ```
 
-## 产品 MVP —— 第一次真实测量（开发中）
+## 产品 MVP —— Provider-first 历史测量（非当前产品）
 
 第一条产品路径是 **Remote MCP / API Capability Measurement**：[Verovo Provider
 SDK](../sdk/)（`@verovo/mcp`）在 Provider 侧产出 observations（无需 Agent 侧
@@ -269,7 +269,7 @@ per-request caller、MCP v1/v2、21 测试、确定性 fixture）+ 本地分析�
 Verovo/
 ├── standard/          # 规范性标准本体（CORE / METRICS / QUALITY / DATA / ...）
 ├── extensions/        # 实验性、非规范性 profile（COMMERCIAL.md）
-├── product/           # 产品架构（SDK / 托管分析，in development）
+├── product/           # Provider-first 历史文档，不是当前产品线
 ├── whitepaper/        # 方法论论文（中英）
 ├── conformance/       # 语言无关 test vectors + runners
 ├── reference/         # 参考实现（collector + adapters）
@@ -308,7 +308,7 @@ metrics.yaml 单一事实源；四维正交（Evidence/Caller/Use Profile/Billin
 
 ## 参与
 
-- **加入社区**：[Discussions](https://github.com/roy-tong/verovo/discussions) —— 分类：Metric Semantics · Runtime Observation · Experiments · Capability Economy · Implementers；讨论守则见 [docs/DISCUSSIONS.md](../docs/DISCUSSIONS.md)
+- **加入社区**：[Discussions](https://github.com/roy-tong/Verovo/discussions) —— 分类：Metric Semantics · Runtime Observation · Experiments · Capability Economy · Implementers；讨论守则见 [docs/DISCUSSIONS.md](../docs/DISCUSSIONS.md)
 - **提标准变更**：`proposals/`（AUP：Draft → Discussion → Accepted → Experimental → Stable）
 - **报告测量偏差**：`reports/`（Discrepancy Report 模板）
 - **修参考实现**：PR 必须通过 `conformance/` 全部 vectors

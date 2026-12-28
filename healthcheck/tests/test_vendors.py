@@ -78,9 +78,10 @@ class TestRecount(unittest.TestCase):
         r = self._recount([("C1", "no", "yes", "yes", "yes")])
         self.assertEqual(r["counts"][BILLED_BUT_NOT_BILLABLE], 1)
 
-    def test_human_finish_is_not_an_ai_resolution(self):
+    def test_human_finish_without_handoff_type_needs_review(self):
         r = self._recount([("C1", "yes", "yes", "no", "yes")])
-        self.assertEqual(r["counts"][BILLED_BUT_NOT_BILLABLE], 1)
+        self.assertEqual(r["counts"][CANNOT_SETTLE], 1)
+        self.assertEqual(r["verdicts"][0]["supplement_evidence"], ["handoff_type"])
 
     def test_unaddressed_is_not_billable(self):
         r = self._recount([("C1", "no", "no", "no", "yes")])
@@ -220,7 +221,8 @@ class TestRecountCli(unittest.TestCase):
             rc = main(["recount", "--export", fixture("vendor-export-intercom.csv"),
                        "--vendor", "intercom", "--json", out])
         self.assertEqual(rc, 0)
-        payload = _json.load(open(out, encoding="utf-8"))
+        with open(out, encoding="utf-8") as handle:
+            payload = _json.load(handle)
         self.assertEqual(payload["vendor_id"], "intercom")
         self.assertEqual(payload["net_findings"], 2)
 

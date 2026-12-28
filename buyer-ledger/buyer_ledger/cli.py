@@ -22,7 +22,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import bill_candidate as bc, browser, catalog as catalog_mod, close as close_mod, ingest as ingest_mod, reconcile as recon_mod, report as report_mod, reproduce as reproduce_mod, reproduce_proof
+from . import bill_candidate as bc, browser, catalog as catalog_mod, close as close_mod, ingest as ingest_mod, period_cli, reconcile as recon_mod, report as report_mod, reproduce as reproduce_mod, reproduce_proof, resources
 from .llm import LLMClient, LLMError
 from .model import LedgerError, PricingPolicy
 from .store import LedgerStore
@@ -382,6 +382,35 @@ def cmd_show(args):
     store.close()
 
 
+def cmd_doctor(args):
+    """Check the installed distribution is a regular package, not a legacy leftover."""
+    import importlib.metadata as metadata
+
+    import buyer_ledger
+
+    problems = []
+    if not getattr(buyer_ledger, "__file__", None):
+        problems.append(
+            "buyer_ledger is a namespace package without __init__.py; run "
+            "`pip uninstall -y verovo-buyer-ledger` and then "
+            "`pip install --force-reinstall verovo`")
+    try:
+        installed = metadata.version("verovo")
+    except metadata.PackageNotFoundError:
+        installed = ""
+        problems.append("verovo distribution metadata is missing")
+    local_version = str(getattr(buyer_ledger, "__version__", "") or "")
+    if not local_version:
+        problems.append("buyer_ledger has no __version__; reinstall verovo")
+    elif installed and installed != local_version:
+        problems.append("verovo %s does not match buyer_ledger %s"
+                        % (installed, local_version))
+    if problems:
+        print("ERROR: " + "; ".join(problems), file=sys.stderr)
+        sys.exit(2)
+    print("ok: buyer_ledger=%s verovo=%s" % (buyer_ledger.__file__, installed))
+
+
 def cmd_status(args):
     store = _store(args)
     docs = store.list_documents()
@@ -424,7 +453,7 @@ def cmd_close_init(args):
 # bill-candidate：OCR/截图/粘贴账单候选（V-08 黄金链入口）
 # ---------------------------------------------------------------------------
 
-DEFAULT_OCR_SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "ocr_image.swift"
+DEFAULT_OCR_SCRIPT = resources.resource_path("ocr_image.swift", "scripts/ocr_image.swift")
 
 
 def _bc_print_candidate(candidate):
@@ -533,7 +562,7 @@ def cmd_bc_book(args):
 
 
 def cmd_contract(args):
-    path = Path(__file__).resolve().parents[1] / "docs" / "delivery-contract.json"
+    path = resources.resource_path("delivery-contract.json", "docs/delivery-contract.json")
     if not path.is_file():
         raise ValueError("delivery contract missing: %s" % path)
     print(path.read_text(encoding="utf-8").rstrip("\n"))
@@ -1145,12 +1174,12 @@ def cmd_close_report(args):
 def cmd_close_review(args):
     from . import close_report, close_revision
     _recover_before_write(args)
-    if close_revision.list_revisions(args.case):
+    if not args.revision and close_revision.list_revisions(args.case):
         raise close_mod.CloseError(
             "REVIEW_REQUIRED",
             "the root is revision r1 and must stay immutable; record a "
-            "reference review before revisions or sign off a revision")
-    target = args.case
+            "reference review before revisions or use --revision to review a named revision")
+    target = close_revision.resolve_case_dir(args.case, args.revision)
     review = close_report.record_review(
         target, reviewer=args.by, approved_scope=args.scope,
         reservations=args.reservation, next_review=args.next_review)
@@ -1309,7 +1338,7 @@ def build_parser():
 
     sp = sub.add_parser("reconcile", help="对账一个账期")
     sp.add_argument("--period", required=True)
-    sp.set_defaults(func=cmd_reconcile)
+    sp.set_defaults(func=cmd_reconcile); period_cli.add_parser(sub)
 
     sp = sub.add_parser("report", help="生成对账报告")
     sp.add_argument("--period", required=True)
@@ -1355,6 +1384,7 @@ def build_parser():
     sp.set_defaults(func=cmd_show)
 
     sub.add_parser("status", help="账本概况").set_defaults(func=cmd_status)
+    sub.add_parser("doctor", help="检查安装完整性（兼容升级后的 buyer_ledger 是否仍是常规包）").set_defaults(func=cmd_doctor)
 
     sp = sub.add_parser("audit", help="审计链校验")
     sp.add_argument("action", choices=["verify"])
@@ -1362,7 +1392,7 @@ def build_parser():
     sp.set_defaults(func=cmd_audit)
 
     sp = sub.add_parser("contract", help="机器可读交付合同（意图/终态/排除项/采购分支）")
-    sp.add_argument("action", choices=["show"])
+    sp.add_argument("action", nargs="?", default="show", choices=["show"])
     sp.set_defaults(func=cmd_contract)
 
     sp = sub.add_parser(
@@ -1427,13 +1457,13 @@ def build_parser():
     sp = sub.add_parser("handoff", help="跨产品证据交接（只导入，不自动入账）")
     handoff_sub = sp.add_subparsers(dest="handoff_command", required=True)
     sp = handoff_sub.add_parser(
-        "import-growovo", help="校验 growovo.verovo-handoff/1 并落为未入账证据包")
+        "import-growovo", help="校验 ovo.verovo-handoff/1 并落为未入账证据包")
     sp.add_argument("source", help="Growovo 导出的交接 JSON")
     sp.add_argument("--out", required=True, help="空目录或新目录；拒绝覆盖已有证据")
     sp.set_defaults(func=cmd_handoff_import_growovo)
     sp = handoff_sub.add_parser(
         "normalize-growovo",
-        help="把已核验的 growovo.verovo-handoff/1 规范化为 Period Intake 可导入的 "
+        help="把已核验的 ovo.verovo-handoff/1 规范化为 Period Intake 可导入的 "
              "tasks/runs/outcomes（不派生成本、不自动入账）")
     sp.add_argument("source", help="Growovo 导出的交接 JSON（完整性校验后才会写）")
     sp.add_argument("--out", required=True, help="空目录或新目录；拒绝覆盖已有文件")
@@ -1496,6 +1526,7 @@ def build_parser():
 
     sp = close_sub.add_parser("review", help="记录署名复核；不关闭未决项（V-03/V-04 门禁）")
     sp.add_argument("case")
+    sp.add_argument("--revision", default="", help="复核指定 revision；默认当前根版本")
     sp.add_argument("--by", default="",
                     help="复核人（自报声明，非强身份；缺失即 INPUT_REQUIRED）")
     sp.add_argument("--scope", default="", help="批准/复核范围")
@@ -1521,8 +1552,8 @@ def build_parser():
     sp = close_sub.add_parser("revise", help="从新来源生成独立 revision（V-04）")
     sp.add_argument("case")
     sp.add_argument("--bundle", default="", help="完整的新账期包目录")
-    sp.add_argument("--source", default="", help="替换单个来源文件")
-    sp.add_argument("--role", default="", help="--source 对应的 role")
+    sp.add_argument("--source", default="", help="替换或具名新增单个来源文件")
+    sp.add_argument("--role", default="", help="--source 对应的 role；新来源必须同时指定 --control-domain")
     sp.add_argument("--reason", default="", help="修订原因")
     sp.add_argument("--review-by", default="", help="确认新映射的人；缺失即拒绝")
     sp.add_argument("--control-domain", action="append", default=[],

@@ -1,3 +1,500 @@
+## 2.2.0 — 2026-12-28
+
+### Added / Changed
+
+- **Unified 8-Group CLI Grammar (`verovo.cli_grammar`)**: Organizes Verovo's healthcheck, buyer ledger (`verovo-ledger` absorbed under `verovo ledger`), CPAO, offline Proof Bundle verification, zero-payola route/content benchmarks (`verovo bench`), and optimization monitors under 8 intuitive domain groups (`--help-all` for full flat command list), while keeping bare `verovo` defaulting to 30-second local `check`.
+- **Independent Buyer Period Eligibility Recalculation (`buyer_ledger.period_recalculation`)**: Replays period eligibility independently across updated usage/billing/refund records with deterministic auditability.
+- **3+1 Portfolio Alignment**: Updated README, SKILL.md, and Proof Bundle verification positioning.
+
+## 2.1.2 — 2026-12-26
+
+### Fixed
+
+- Offline `--no-isolation` wheel builds no longer require standalone `wheel` metadata or Cargo. Setuptools' integrated `bdist_wheel` is used; missing Cargo produces a pure Python wheel and fallback runtime, while release jobs with Cargo still verify bundled native binaries.
+
+## 2.1.1 — 2026-12-26
+
+### Fixed
+
+- Platform `verovo` wheels build on each native runner, upload artifacts and are published from a single Linux PyPI job. Fixes macOS arm64 wheel tags (`macosx_11_0_arm64` or newer) and moves Intel builds to `macos-15-intel`. Supersedes partial 2.1.0 packaging (sdist and ledger were already published; platform wheels were not).
+
+## 2.1.0 — 2026-12-26
+
+### Added
+
+- `telemetry_identity.associate` optional full pre-economics Rust kernel covering document chains, direct/protocol matching, object/edge projection, charge reconciliation, attribution and case assembly; `task_economics.evaluate` remains the single shared economics evaluator. Adds `backend` and `binary` parameters with `python` default, `rust` opt-in and single-pass `shadow` comparison.
+- Rust executable included in platform `verovo` wheels; platform wheels for Linux x86-64, macOS x86-64/arm64 and Windows x86-64 publish alongside the sdist and `verovo-buyer-ledger` 2.1.0.
+
+### Verification
+
+- 45 golden vectors and 200 generated boundary vectors (245 total) pass Python/Rust parity; full healthcheck 1,006-test suite passes under forced Rust shadow mode with Python fallback. Bundled binary verified from clean platform wheel installs.
+
+## 2.0.3 — 2026-12-25
+
+### Added
+
+- Optional `kernel-rs` identity-chain Rust subkernel with 130 conformance vectors and Python fallback/`shadow` comparison; production default stays `OVO_KERNEL_BACKEND=python` per Gate G2 boundary.
+
+### Changed
+
+- Decompose healthcheck CLI, checks, settlement and close-report monoliths into packaged submodules (`cli_commands`, `checks_parts`, `settle_parts`, `close_report_parts`) included in both root and legacy `healthcheck` wheel package lists; buyer-guide package metadata alignment.
+
+### Verification
+
+- Healthcheck, buyer-ledger, root and `kernel-rs` CI suites pass; wheel smoke without Rust binary passes via Python fallback; version lock PASS.
+
+## 2.0.2 — 2026-12-25
+
+### Added
+
+- O(N) hash-indexed `telemetry_identity.associate` lookup (`PR-05`) with 45 golden conformance vectors for faster large-ledger identity association.
+
+### Fixed
+
+- Package Verovo `SKILL.md` inside the unified wheel (`verovo_healthcheck._skills` package and `*.md` package data) so installed wheels carry the Skill entry alongside `verovo` and `buyer-ledger`.
+
+### Verification
+
+- Healthcheck, buyer-ledger, root conformance and golden-vector suites pass; unified `verovo` and `verovo-buyer-ledger` wheel metadata and `verovo --version` report `2.0.2`.
+
+## 2.0.1 — 2026-12-24
+
+### Added
+
+- **LiteLLM presented-candidates adapter** (`extensions/tool_search_adapter/verovo_litellm_adapter.py`) plus LiteLLM and Langfuse upstream RFC packs (`extensions/tool_search_adapter/upstream-prs/`, `UPSTREAM_PR_PACK.md`) for submitting `route-bench` / `Z_safe` presented-candidate diagnostics upstream.
+- `verify_vectors.py` extended checks and first-party period / tool-search adapter regression coverage; README Hero updated for `route-bench` / `Z_safe` (27 merged PRs across 26 external repos) and buyer-facing two-book narrative.
+
+### Fixed
+
+- **External fixture iwasinnam-004/-005 runner fails closed under `--live`** (PR #152): `--live` verifies strictly against freshly fetched live keys and exits non-zero on fetch failure, missing `kid` or key substitution (never falling back to pinned keys); `kid` is bound to signed JWS protected header and RFC 7638 thumbprint; `decoded_payload` and `jws_header` mirror fields are checked against signed segments; negative controls `M*` gate the exit code and `BNDRY` is reported as `[INFO]`.
+
+### Verification
+
+- Healthcheck, buyer-ledger, root conformance/vector suites, offline pinned and mocked-live external fixture tests, and Python 3.9 compatibility pass.
+
+## 2.0.0 — 2026-12-24
+
+### Added
+
+- Candidate funnel metrics separate document-retrieval candidates from tool-slot decisions, accept ordered presentation slots (`presentation_order`) and explicit `merged_context_retained` results, and replay a hash-pinned BEIR FiQA 144-question frozen sample packaged with the wheel.
+- `route-bench` prices versioned search/scrape tiers from `search-scrape-tariffs.json`, separating Perplexity Search API, current Sonar model tokens/tool calls, legacy Sonar `actual_cost`-only handling, official Jina ReaderLM token pricing and secondary-corroborated URL Reader tariffs.
+- Sampling diagnostics rotate pre-registered presentation slots to estimate position bias and replay merge-quota ablations on fixed returned sets without extra API calls.
+- `verovo route-compile` and MCP draft via `verovo_optimize` (`policy` parameter; `call_tool` also accepts `verovo_compile_routing_profile` for compatibility) compile `verovo.routing-profile/1` candidates with budget, retry and fallback gates; only a named CLI activator writes an active profile and existing files are never overwritten.
+- Zero-dependency OpenAI/Anthropic Tool Search reference adapters replay top-3 tool presentation logs; provider distribution diagnostics export five-stage aggregate counts only.
+- `verovo content-audit` computes stratified inverse-probability removal estimates and can execute authorized local `removal_jobs` (`--run-removals`) with command/output hash receipts and `UNCHECKED` failure handling.
+- `verovo pool-settle` allocates a fixed pool across decision impact, original retention, distribution reach and dispute escrow in integer minor units with language-neutral vectors and Rust/WASM parity.
+- Intercom Fin recount separates `procedure_handoff` from `default_escalation` and flags undisclosed handoff types as `cannot_settle` / `review_required`.
+
+### Verification
+
+- `cd healthcheck && python3 -m unittest discover -s tests` — 1002 tests pass, 1 conditional skip.
+- `cd buyer-ledger && PYTHONPATH=. python3 -m unittest discover -s tests` — 464 tests pass.
+- Root tests (71), schema registry tests (11), metric/outcome/delegation/SSE conformance vectors, Rust `cargo test --workspace` and `wasm32-unknown-unknown` release build pass.
+- Wheel build and isolated install smoke pass, including packaged FiQA fixtures and Sonar/ReaderLM tariff calculation.
+
+V-NEXT-03 bridge validation and semantic replay pass on local evidence; first-party business proof remains `BLOCKED` until real Adovo media-spend, Tier-3 order margin and complete research cost records exist. `pool-settle` computes trial allocations only and never executes payment.
+
+## 1.14.2 — 2026-12-23
+
+### Fixed
+
+- Execution-usage `merge_case` now enforces the same task/product/provider identity across batches as within one batch, independent of import order, and merges task/run windows chronologically.
+- Allocation charge inputs normalize category case, count exact repeated charge-line identities once, reject changed content at one identity, and support explicit supplier `line_id`/`bill_line_id` values for legitimate multi-line charges.
+- Resovo execution usage joins the six-product family economics projection instead of falling into unattributed tasks.
+
+### Verification
+
+- 951 healthcheck tests, selftest, 464 buyer-ledger tests and all metric/conformance vectors pass; Python 3.12 standalone and family wheel installation checks pass.
+
+## 1.14.1 — 2026-12-18
+
+### Fixed
+
+- **Execution-usage import fails closed on audit-unsafe inputs (VER-171)**: resource quantities must be finite non-negative numbers (NaN and ±Infinity are refused), `occurred_at` and `timing.*` must be timezone-aware ISO-8601 stamps, usage outside the case period is refused, one `run_id` cannot point to two tasks, products or providers, task windows aggregate earliest start / latest end regardless of input order, and `build_case_fragment` / `merge_case` re-validate and deduplicate every record so an already-built list cannot skip the file-import checks.
+
+## 1.14.0 — 2026-12-17
+
+### Added
+
+- **Execution Usage Case Bridge** (`healthcheck/verovo_healthcheck/execution_usage.py`, `python -m verovo_healthcheck.execution_usage`): imports `ovo.execution-usage/1` resource records into Verovo task-economics cases with `financialized: false`, keeping physical resource quantities separated from vendor invoices and keeping product acceptance separated from buyer verification.
+
+### Verification
+
+- Full healthcheck and buyer-ledger test suites pass, including `test_execution_usage.py` and `FIX-01`/`FIX-02` family-economics regressions.
+
+## 1.13.1 — 2026-12-15
+
+### Fixed
+
+- **FIX-01 Cross-Source Economic Event Deduplication** (`healthcheck/verovo_healthcheck/family_economics.py`): deduplicates observations sharing `economic_operation_id`, `operation_id`, `charge_id`, `request_id`, `(trace_id, span_id)`, `(task_id, run_id, attempt_id)`, or `(source, source_record_id)` across execution usage, telemetry, and task results; suppresses summary-vs-detail cost/token overlaps and records `attribution_conflicts` instead of double-counting.
+- **FIX-02 Strict Five-Bucket Financial Semantics** (`healthcheck/verovo_healthcheck/family_economics.py`): separates `claimed_spend_usd`, `estimated_spend_usd`, `verified_spend_usd`, `disputed_spend_usd`, and `paid_spend_usd`; prevents plain unverified JSON and `verovo.close-report/1` `invoice_total` from populating `verified_spend_usd` without explicit buyer verification evidence.
+
+### Verification
+
+- 931 healthcheck tests (including FIX-01/FIX-02 regressions) and buyer-ledger suite pass.
+
+## 1.13.0 — 2026-12-15
+
+### Added
+
+- **VER-01 OVO Family Task Economics** (`healthcheck/verovo_healthcheck/family_economics.py`, `verovo_telemetry.py`): unifies task execution, retries, human effort, and acceptance across all 5 OVO products with strict non-financialized grain discipline; expands MCP `verovo_telemetry_import` to all 9 sources and supports single-object JSON import.
+- **VER-02 Billing Cycle Reuse & Period Compare** (`buyer-ledger/buyer_ledger/cycle_reuse.py`): carries forward confirmed mappings and rules into Cycle 2 with expired rate-window and hash-drift invalidation, plus `PeriodCase` comparison and extended presets (`live_bill_validated=0`).
+
+### Verification
+
+- 937 healthcheck tests and 460 buyer-ledger tests pass.
+
+## 1.12.3 — 2026-12-13
+
+### Fixed
+
+- Legacy 1.9.0 migration: `verovo-buyer-ledger` must be uninstalled before `verovo` is installed. On pip 21 a single `pip install --upgrade` deletes `buyer_ledger/__init__.py` while uninstalling the legacy alias, leaving a namespace package.
+- `verovo-ledger doctor` now detects a missing `buyer_ledger.__file__` or a version mismatch and reports the repair command.
+- The release workflow checks that the `verovo-buyer-ledger` PyPI project exists before attempting the compatibility upload, so a missing pending publisher is a named blocker instead of a `400`.
+- After this tag, the pending publisher was configured and `buyer-ledger/.pypi-ready` was re-enabled; `verovo-buyer-ledger 1.12.2` is now available on PyPI. The 1.12.3 alias was not uploaded because the tag predates the marker; the 1.12.2 alias remains compatible with `verovo 1.12.3`.
+
+### Verification
+
+- 455 buyer-ledger tests and 921 healthcheck tests pass; the legacy-overlap migration and doctor repair path have real-wheel regressions.
+
+## 1.12.2 — 2026-12-13
+
+### Fixed
+
+- `verovo` 1.12.2 was published to PyPI. The `verovo-buyer-ledger` compatibility upload was attempted with its version aligned to the unified release, but PyPI rejected it with `400 Non-user identities cannot create new projects`; the compatibility project and its trusted publisher are not configured yet.
+- The `buyer-ledger/.pypi-ready` gate was removed afterward, so later tags skip the compatibility upload instead of failing the release. Re-open it only after the PyPI project and pending publisher exist.
+- Legacy migration: uninstall `verovo-buyer-ledger<1.12` before installing `verovo`. On pip 21 a single `pip install --upgrade` deletes `buyer_ledger/__init__.py` while uninstalling the legacy alias, leaving a namespace package; `verovo-ledger doctor` now detects and reports it.
+
+### Verification
+
+- 919 healthcheck and 454 buyer-ledger tests pass; clean install check (Python 3.12) covers compat version, family install, ownership, uninstall and runtime integration. These local checks do not prove the compatibility distribution is on PyPI.
+
+## 1.12.1 — 2026-12-13
+
+### Fixed
+
+- `verovo-buyer-ledger` now carries the unified Verovo version, so upgrading from the legacy 1.9.0 overlapping wheel replaces `buyer_ledger` files instead of leaving two owners.
+- Ownership tests upgrade from every historical wheel with an isolated venv; the shared floor is `ovo-lab>=1.1.1`.
+
+### Verification
+
+- 919 healthcheck and 454 buyer-ledger tests pass; clean install check (Python 3.12) covers compat version, family install, ownership, uninstall and runtime integration.
+
+## 1.12.0 — 2026-12-12
+
+### Added
+
+- Top-level telemetry identity fields and explicit `economic_operation_id`/`run_id` retention; C-01 contract builders for buyer tasks.
+
+### Changed
+
+- Buyer-ledger ownership tests now cover real wheel installs, upgrades and bidirectional uninstall against the unified distribution.
+
+### Verification
+
+- 918 healthcheck and 452 buyer-ledger tests pass; release smoke and C-01 checks pass.
+
+## 1.11.0 — 2026-12-12
+
+### Added
+
+- Telemetry observations keep `source_record_id`, `trace_id`, `span_id`, `request_id`, `attempt_id`, `economic_operation_id`, `task_id` and `run_id` separate; ccusage day identity is account+model+date.
+- `verovo-buyer-ledger` is a thin compatibility distribution; the unified `verovo` wheel owns `buyer_ledger` and `verovo-ledger`.
+
+### Changed
+
+- Requires `ovo-lab>=1.0.0`.
+
+### Verification
+
+- 918 healthcheck tests and 452 buyer-ledger tests pass; distribution ownership and uninstall checks pass.
+- Boundary: grain separation is an observation contract; it does not promote spans/requests to economic operations or verify supplier bills.
+
+## 1.10.0 — 2026-12-11
+
+### Added
+
+- Packaged `buyer-ledger` as an independent installable distribution (`verovo-buyer-ledger` / `verovo-ledger`) with self-contained package data (`tools.json`, `delivery-contract.json`, `ocr_image.swift`).
+- Added a unified root `pyproject.toml` packaging `buyer_ledger`, `verovo_healthcheck`, and `verovo_local_runner` together under `verovo` (`verovo`, `verovo-ledger`, `verovo-mcp`), with zero-network `ledger_bridge.py` routing `verovo ledger|contract|bill-candidate|handoff|close|usage-replay|alloc|acceptance|reproduce` directly to `buyer_ledger.cli:main`.
+
+### Changed
+
+- Routed bill downloads through shared `ovo_runtime.browser` download-only sessions, deduplicated Lab schemas/stats/value modules, and shared proof/SEO/challenge primitives with `ovo-lab`.
+- `benchmark/` and `lab/` remain source-only and never enter the production wheel.
+
+### Verification
+
+- `healthcheck`: 914 passed, 4 skipped (including `TestNoNetworkCode` and `test_ledger_bridge`); `buyer-ledger`: 450 passed (including `test_packaged_resources`); unified `verovo` and standalone `verovo-buyer-ledger` isolated wheel smoke tests: PASS.
+
+## 1.9.1 — 2026-12-10
+
+### Fixed
+
+- Attempt identity uses the declared `identity.attempt_id` when present; otherwise it is marked `derived`, never silently treated as declared.
+- Result-receipt subject IDs are pseudonymized before entering external IDs.
+
+### Verification
+
+- Adapter tests: 7 passed.
+## 1.9.0 — 2026-12-10
+
+### Added
+
+- OVO capability events now carry a deterministic attempt identity derived from product, trace, span and invocation, plus duration, retry count, fallback and error codes.
+- Unknown cost and unverified buyer acceptance remain explicit; the adapter still does not promote provider evidence into economic value.
+
+### Verification
+
+- Adapter and telemetry suites: 27 passed. Release notes required by the workflow are included.
+## 1.8.0 — 2026-12-10
+
+### Added
+
+- OVO capability-usage events, result receipts and acceptance records can be imported as candidate observations through `verovo telemetry-import --source ovo-capability-usage|ovo-result-receipt|ovo-acceptance-record`.
+- The adapter keeps Verovo's grain discipline: an event is not an Operation, a span or invocation is not an Attempt, delivery is not buyer acceptance, and unknown cost stays unknown. Provider-side evidence is marked and never financialized automatically.
+
+### Verification
+
+- New adapter tests: 7 passed; the healthcheck suite passes. No supplier bill, buyer acceptance or economic value is claimed by this release.
+
+## 1.7.0 — 2026-12-09
+
+### Added
+
+- `ovo.task-result/1` imports can carry `human_effort_minutes`; telemetry keeps supervision, confirmation, rework and acceptance as separate phases and rejects incomplete or negative values.
+- Task-result telemetry now preserves the four-phase labor record alongside unknown costs and unverified buyer acceptance.
+
+### Verification
+
+- The full healthcheck suite passes (894 tests, 4 skipped), including the task-result effort import and malformed-phase rejection. No supplier bill or buyer acceptance is claimed by this release.
+
+## 1.6.0 — 2026-12-08
+
+### Added
+
+- `verovo telemetry-import` accepts OVO evaluation runs and structured task results, deduplicates snapshots, and preserves unknown costs.
+- Evaluation labor includes supervision, confirmation, rework and acceptance. The importer checks the component total.
+
+### Changed
+
+- Producer-reported cost stays outside verified accounting partitions. Billing intake preserves the absence of an actual outcome status.
+
+### Verification
+
+- Local healthcheck regression and a cross-product evaluation-to-telemetry import were exercised. Verified supplier charges and buyer outcomes require their underlying records.
+
+## 1.5.0 — 2026-12-07
+
+### Added
+
+- **Host-selected optimization review.** `verovo optimize-loop strategy --dir LOOP --planning '{}'` and MCP `optimization_loop_strategy` expose current review inputs, evidence inspection, regression and inconclusive branches to the host. The host returns `plan / wait / stop` with phases, alternative, observation and stop conditions; stale basis, unavailable choices and same-phase conflicts are rejected.
+- **Adaptive review window.** A registered loop may declare `adaptive_window: {start, end}`. A changed authorized input inside that window can be reviewed before the ordinary interval; outside the window the loop stays closed.
+- A tick records its `strategy_decision_id` and rechecks the source hashes and saved decision before review. Changed inputs require a new strategy instead of silently reviewing a different file.
+
+### Verification
+
+- 891 healthcheck tests pass. The loop remains local-only and externally ticked; no runtime contact, payment, supplier bill, realized saving or adoption is claimed by this release.
+
+## 1.4.2 — 2026-12-05
+
+### Fixed
+
+- Native case discovery accepts both `ovo-lab/` and legacy `ovo-acceptance/` checkouts, preferring the current name. The real family-runtime regression now targets `ovo-lab/` instead of silently skipping after the rename.
+- Removed the duplicate console icon helper and updated current family-document references. Financial, control, delivery and value semantics are unchanged.
+
+### Verification
+
+- 890 healthcheck tests and 446 buyer-ledger tests pass, including the real shared case-runtime entry.
+- No supplier bill, payment, realized saving or external adoption is claimed by this compatibility release.
+
+## 1.4.1 — 2026-12-03
+
+### Fixed
+
+- A canonical charge shared by more than one task or telemetry grain is no longer assigned by input order. Without an explicit `charge_attributions` entry it stays in `unallocated_charges`; reversing the input produces the same task costs and the same unallocated pool.
+- Explicit charge attribution accepts a canonical charge or `source + charge_id`, with an optional grain, and assigns only when it matches exactly one partition.
+- Vendor billing rules now have a conflict test: duplicate column aliases, undeclared required columns, inconsistent unit price/currency and duplicate vendor names fail.
+
+### Verification
+
+- 890 healthcheck tests and 446 buyer-ledger tests pass; charge-attribution permutation and idempotency regressions are included.
+- No supplier bill, payment or realized saving is claimed by this release.
+
+## 1.4.0 — 2026-12-03
+
+### Added
+
+- **Complete telemetry reconciliation.** OTel, LiteLLM and ccusage imports now return accepted candidates plus located duplicate, invalid and unsupported records; `raw = accepted + duplicates + invalid + unsupported` holds for every batch. NSString/byte API callers keep strict fail-fast behavior while CLI/MCP expose the complete reconciliation.
+- **Explicit identity projection.** Request, span, attempt, operation and task associations carry source-scoped identities and provenance; unresolved and ambiguous edges remain separate and never enter economics.
+- **Partitioned task-cost projection.** Costs are grouped by task, telemetry grain and currency and passed through the existing canonical `task_economics` evaluator. Cross-source charge IDs require an explicit canonical mapping; ambiguous or unknown charges never become precise zero cost.
+
+### Changed
+
+- OVO positioning and README language separate AI spend verification from generic observability dashboards. The first engagement remains one supplier and one billing period.
+
+### Verification
+
+- 883 healthcheck tests, 446 buyer-ledger tests, selftest, metric registry, conformance vectors, CLI/MCP parity, `twine check` and installed-wheel checks pass.
+- Imported telemetry remains candidate observation, not a verified supplier bill. Real supplier periods, payment outcomes and realized savings remain separate evidence.
+
+## 1.3.1 — 2026-12-01
+
+### Fixed
+
+- Add the required versioned release-notes file before tagging. The v1.3.0 tag remains immutable; its failed GitHub Release workflow is retained as an incident, and this patch is the published replacement. Telemetry behavior is unchanged from 1.3.0.
+
+## 1.3.0 — 2026-12-01
+
+### Added
+
+- **Real telemetry file entry.** `verovo telemetry-import` reads OTel ResourceSpans, LiteLLM JSONL and ccusage daily/session exports, with source version, grain, source hash and external identities preserved. Records remain candidate observations, not promoted ledger entries or verified bills.
+
+### Fixed
+
+- Zero cost is no longer confused with unknown cost. Amounts use finite non-negative Decimal parsing; tokens must be non-negative integers. Observation and ingestion times stay separate, and a trace ID never substitutes for a missing span ID. Mixed grains and duplicate identities fail closed.
+
+### Verification
+
+- 856 healthcheck tests, selftest and metric validation pass. Real local sources remain separately qualified; no supplier charge or business outcome is inferred.
+
+
+### Added
+
+- **Telemetry adapter.** `telemetry_adapter.py` normalizes OTel GenAI spans, LiteLLM usage rows and ccusage rows into `verovo.telemetry-observation/1` candidates; missing cost or currency stays unknown and no observation is a verified supplier bill.
+- **Release group statistics.** `benchmark/verovobench_r/release_group_statistics.py` recomputes the v1.2 release statistics from unpacked evidence using only the standard library.
+
+### Changed
+
+- Install pins follow the release: README, README.zh-CN and `llms.txt` are synchronized to the shipped version. They had been left at 1.0.0 after the 1.1.1 release, so a reader following the README installed a version three releases behind the one the notes describe.
+
+### Verification
+
+- Family-level `ovo-acceptance/tests/test_release_version_consistency.py` compares every install pin, `<!--OVO:…-->`/`<!--VERSION:…-->` block, copy-button payload and `website/versions.json` entry against the shipped version, so the next release cannot leave a surface behind.
+
+## 1.1.1 — 2026-11-29
+
+### Fixed
+
+- Pack/proof_export/policy guard unknown states instead of collapsing to `PASS`; a new registry guard test covers the pack path.
+- `case` subcommand resolves the acceptance home by walking up from the script, so a checkout inside the family no longer needs an environment variable.
+- `growovo_handoff` consumes the family contract `ovo.verovo-handoff/1`.
+
+### Verification
+
+- 844 healthcheck tests, 445 buyer-ledger tests and the selftest pass.
+
+## 1.1.0 — 2026-11-29
+
+### Added
+
+- `verovo sources` inventories every supported local runtime and `--check` analyzes each runtime separately without merging amounts, sessions or verdicts.
+- `verovo evidence-review` projects invoice, contract and attempt evidence into a payable range plus evidence requests.
+- `verovo review-queue` compares participation, final-round presence and call-count review priority with preserved ties.
+- `verovo control-coverage` separates controlled, uncontrolled, unknown, post-stop and actually avoided spend.
+- `verovo experiment-pairs` reports exact McNemar, paired bootstrap, cost/quality differences and proxy-versus-experiment disagreement.
+- `verovo decision-utility` compares held-out strategies without production routing.
+- `monitor resolution --registry` resolves a unique authorized task mapping or exact approved billing rule into a side-effect-free `auto_fix` reprojection proposal.
+
+### Changed
+
+- `verovo economics` defaults to the business report; `--details` keeps calculation rows, coverage and audit detail.
+- README reframed as agent economic measurement: "Know what your agents are worth." with the accountability-gap narrative, while keeping every evidence boundary.
+
+### Verification
+
+- 829 healthcheck tests, 71 root tests and the selftest pass; new workflow commands are read-only projections and missing evidence stays a range or `INCONCLUSIVE`, never zero.
+
+## 1.0.0 — 2026-11-27
+
+### Changed
+
+- Promote the complete 0.20.x line to the first stable release, including spend monitoring, buyer-close economics, revision-safe monitoring, control readback and distribution metadata that matches the runtime version.
+- Stable and Preview installation entries now identify Verovo 1.0.0. Package classifiers reflect production/stable status; evidence boundaries and `UNPROVABLE` semantics remain unchanged.
+
+### Verification
+
+- Healthcheck, root, registry and protocol suites remain release gates. Wheel and sdist must report 1.0.0 in both metadata and `verovo --version`; production control, supplier periods, realized savings and external adoption remain unclaimed.
+
+## 0.20.1rc4 — 2026-11-26
+
+### Fixed
+
+- Distribution metadata now reads `verovo_healthcheck.__version__`, so an installed wheel and `verovo --version` report the same prerelease instead of retaining the previous stable runtime version.
+
+## 0.20.1rc3 — 2026-11-26
+
+### Fixed
+
+- Monitoring accepts only provably newer integer-sequence or timezone-aware timestamp revisions; historical replay and unordered revisions cannot overwrite current events.
+- `tool-value --economics-case` and MCP `economics_case` derive costs and buyer acceptance from Canonical Task Economics. Incomplete coverage is refused and declared CSV/JSONL inputs carry a separate trust label.
+- Budget `APPLIED` now binds runtime readback to the requested budget, scope and hold action, and requires an observation no earlier than the control decision. Wrong-scope and stale readbacks remain `UNPROVABLE`.
+
+## 0.20.1rc2 — 2026-11-26
+
+### Fixed
+
+- Closed the production share-flow file handle and six test-file handles, eliminating the previously observed ResourceWarning instances without suppressing warnings.
+- Alert delivery requires a non-empty adapter receipt; empty receipts remain failed and pending instead of being marked delivered.
+- Monitoring uses explicit event identity and revisions before content-hash fallback, freezes unit-price baselines and parses CSV retry booleans correctly.
+- Tool-value and optimization comparisons enforce task/currency/acceptance/cost eligibility before statistics and support multidimensional quality guardrails.
+
+### Added
+
+- `monitor pending` lists alerts without confirmed delivery. `monitor_alerts.deliver` appends receipt-bound delivery records and leaves failed delivery pending; the original anomaly remains unchanged.
+- `budget apply` provides a named-authorized hold command adapter with runtime readback and a separate receipt for subsequent-spend verification.
+- `economics` now includes an `ovo.task-result/1` projection. Complete cost and buyer-outcome coverage produces `completed`; attributed subtotals with open allocation or acceptance evidence produce `partial_result`, with scoped gaps and a rerun capability rather than an upgraded ROI or savings claim.
+
+## v0.20.0 - 2026-11-26
+
+### Added
+
+- Persistent incremental spend monitoring with frozen baselines, UTC minute/hour/day series, task forecasts, deduplicated local alert outboxes and shared problem-resolution projections.
+- Advisory budget contracts, stop-readback/subsequent-spend verification and named recovery history. Controlled local control/treatment process runs use an explicit separately packaged adapter; costs remain unknown when not connected.
+- Comparable tool-value analysis with Wilson/Newcombe intervals, shared experiment export, equal-quality human baselines and post-optimization reviews. Persistent `optimize-loop` adds explicit due ticks, source hashes, source-change detection and pause/resume without external configuration or applied rollback.
+
+### Fixed
+
+- Reversed/overlapping optimization windows and missing change-effective times cannot produce a `keep` conclusion. Budget recovery no longer hides FAIL→PASS transitions or resets observed spend.
+- Runtime discovery selects a supported runtime with actual files, so an empty Codex directory no longer masks Claude sessions.
+
+### Tests
+
+- 763 healthcheck and 69 root tests pass, alongside selftest, metric registry and all protocol vectors. Rebuilt wheels pass isolated monitoring, control, experiment, human-baseline, optimization-loop and discovery chains. Synthetic observations do not prove production control, supplier reconciliation, causality or realized savings.
+
+## v0.19.0 - 2026-11-25
+
+### Added
+
+- `verovo monitor` ingests local usage CSV/JSONL, builds a per-tool/model median/MAD baseline and surfaces spend spikes, unit-price drift, retry storms and orphan calls. It is advisory-only: no gateway, no auto-block, no invoice total, and no cross-currency summation.
+- `verovo tool-value` compares comparable task groups on success rate, cost per task and cost per success, with optional value-per-success. Single-arm or call-share inputs never produce a causal claim.
+
+### Changed
+
+- Buyer-close reports and terminal summaries now lead with the payment/renewal recommendation, invoice and open difference, accepted tasks, cost per verified success and whether value can be judged. Root-cause groups replace raw item IDs in the main answer; axes, verdict codes, line-level reconciliation and replay metadata remain in the appendix. Open items never become payment authorization, and unknown economics never become zero or ROI.
+- Unresolved audit items are ordered by amount importance (same currency only), payment due date, evidence confidence, persistent loss and systemic-error signal. Findings on the same invoice line collapse to one exposure; the report shows both gross and de-duplicated exposure and keeps different/unknown currencies out of the sum instead of treating them as zero.
+
+### Tests
+
+- 3 priority regressions and 10 monitor/tool-value tests pass, together with 443 Buyer Ledger, 673 healthcheck and 69 root tests; selftest remains PASS. New coverage includes business-first report ordering and the combined risk-exposure line.
+
+## v0.18.0 - 2026-11-24
+
+### Added
+
+- Buyer-close revisions accept named additional sources, reject undeclared bundle materials, and support `close review --revision rN` with report-fingerprint synchronization.
+- Final reports include task-level economics, unresolved priority amounts, root-cause groups and actual signoff state. OCR booking provenance binds reviewer, original document, bill export and declared source hashes.
+- `verovo case` delegates to the shared real-task runtime; the standalone conformance entry and packaged command share one implementation.
+
+### Fixed
+
+- English `to` in OCR periods preserves the stated exclusive boundary; date-only values retain explicit calendar-date semantics.
+- Revision review and signoff now use the same root-case lock, and signoff requires an exact reviewer match in `manifest.buyer.acceptance_signers`; a name embedded in a longer string is not authority.
+- `signoff_revision` and `signoff_state` remain separate, and reviewed booked OCR documents no longer create false invoice-draft gaps.
+
+### Tests
+
+- 440 Buyer Ledger, 663 healthcheck, 69 root and 91 Lab tests pass, together with selftest, protocol vectors, registry/vocabulary/rule-card checks and package build checks. New regressions cover revision/root locking, signer exact matching, named source addition, OCR period boundaries and task-economics report projections. Synthetic signoff remains neither payment authorization nor a real buyer outcome.
+
 ## v0.17.2 - 2026-11-23
 
 ### Changed
@@ -280,6 +777,30 @@ Tests: `buyer-ledger/tests/test_bill_candidate_transaction.py` (10),
 `healthcheck/tests/test_import_integrity.py` (4).
 
 # Changelog
+
+## 1.13.0 — 2026-12-15
+
+### Added
+
+- **VER-01 OVO Family Task Economics** (`healthcheck/verovo_healthcheck/family_economics.py`, `verovo_telemetry.py`): unifies task execution, retries, human effort, and acceptance across all 5 OVO products with strict non-financialized grain discipline; expands MCP `verovo_telemetry_import` to all 9 sources and supports single-object JSON import.
+- **VER-02 Billing Cycle Reuse & Period Compare** (`buyer-ledger/buyer_ledger/cycle_reuse.py`): carries forward confirmed mappings and rules into Cycle 2 with expired rate-window and hash-drift invalidation, plus `PeriodCase` comparison and extended presets (`live_bill_validated=0`).
+
+### Verification
+
+- 937 healthcheck tests and 460 buyer-ledger tests pass.
+
+## 1.12.3 — 2026-12-13
+
+### Fixed
+
+- Legacy 1.9.0 migration: `verovo-buyer-ledger` must be uninstalled before `verovo` is installed. On pip 21 a single `pip install --upgrade` deletes `buyer_ledger/__init__.py` while uninstalling the legacy alias, leaving a namespace package.
+- `verovo-ledger doctor` now detects a missing `buyer_ledger.__file__` or a version mismatch and reports the repair command.
+- The release workflow checks that the `verovo-buyer-ledger` PyPI project exists before attempting the compatibility upload, so a missing pending publisher is a named blocker instead of a `400`.
+- After this tag, the pending publisher was configured and `buyer-ledger/.pypi-ready` was re-enabled; `verovo-buyer-ledger 1.12.2` is now available on PyPI. The 1.12.3 alias was not uploaded because the tag predates the marker; the 1.12.2 alias remains compatible with `verovo 1.12.3`.
+
+### Verification
+
+- 455 buyer-ledger tests and 921 healthcheck tests pass; the legacy-overlap migration and doctor repair path have real-wheel regressions.
 
 ## v0.14.2 - 2026-11-18
 

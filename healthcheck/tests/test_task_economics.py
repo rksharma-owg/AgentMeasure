@@ -69,6 +69,16 @@ def base_case():
 
 
 class TestTaskEconomics(unittest.TestCase):
+    def test_buyer_verification_without_a_terminal_outcome_stays_unknown(self):
+        for status in (None, "unknown", "pending", "partial"):
+            with self.subTest(status=status):
+                case = base_case()
+                case["outcomes"][0]["status"] = status
+                result = econ.evaluate(case)
+                self.assertIsNone(result["totals"]["verified_success_tasks"])
+                self.assertIsNone(result["outcomes"][0]["verified"])
+                self.assertEqual("unknown", result["outcomes"][0]["success_status"])
+
     def test_full_case_cost_and_roi(self):
         result = econ.evaluate(base_case())
         self.assertIsNone(result["totals"]["fully_loaded_cost"])
@@ -92,6 +102,39 @@ class TestTaskEconomics(unittest.TestCase):
         case["cost_items"][2]["currency"] = "EUR"
         with self.assertRaisesRegex(econ.EconomicsError, "cross-currency"):
             econ.evaluate(case)
+
+    def test_open_financial_and_outcome_evidence_is_a_partial_task_result(self):
+        result = econ.evaluate(base_case())
+        self.assertIn("task_result", result)
+        projection = result["task_result"]
+        self.assertEqual("ovo.task-result/1", projection["schema"])
+        self.assertEqual("verovo", projection["product"])
+        self.assertEqual("case-1", projection["task_id"])
+        self.assertEqual("partial_result", projection["status"])
+        self.assertFalse(projection["user_decision_required"])
+        self.assertEqual("case-1", projection["resume_ref"])
+        self.assertTrue(projection["completed"])
+        self.assertIn("crm:1", projection["evidence_refs"])
+        scopes = {row["scope"] for row in projection["missing_conditions"]}
+        self.assertIn("cost_allocation", scopes)
+        self.assertIn("business_acceptance", scopes)
+        self.assertTrue(projection["next_actions"])
+
+    def test_complete_economics_has_no_blocking_missing_condition(self):
+        case = base_case()
+        case["tasks"] = [{"task_id": "t1", "type": "support"}]
+        case["runs"] = [{"run_id": "r1", "task_id": "t1"}]
+        case["usage"] = [case["usage"][0]]
+        case["cost_items"] = []
+        case["outcomes"] = [case["outcomes"][0]]
+        case["loss_events"] = []
+        result = econ.evaluate(case)
+        self.assertIn("task_result", result)
+        projection = result["task_result"]
+        self.assertEqual("completed", projection["status"])
+        self.assertFalse(projection["user_decision_required"])
+        self.assertFalse(any(row["blocking"] for row in projection["missing_conditions"]))
+        self.assertEqual([], projection["next_actions"])
 
     def test_no_verified_value_makes_roi_null(self):
         case = base_case()
@@ -148,6 +191,28 @@ class TestTaskEconomics(unittest.TestCase):
             self.assertTrue(json_path.is_file())
             self.assertTrue(md_path.is_file())
             self.assertIn("Task economics", md_path.read_text(encoding="utf-8"))
+
+    def test_cli_defaults_to_business_delivery_and_exposes_details_on_request(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "case.json"
+            path.write_text(json.dumps(base_case()), encoding="utf-8")
+            command = [sys.executable, "-m", "verovo_healthcheck.cli", "economics",
+                       "--case", str(path)]
+            default = subprocess.run(command, text=True, capture_output=True,
+                                     cwd=str(Path(__file__).resolve().parents[1]))
+            self.assertEqual(0, default.returncode, default.stdout + default.stderr)
+            self.assertIn("AI economics delivery", default.stdout)
+            self.assertIn("Confirmed attributed cost", default.stdout)
+            self.assertIn("Open items", default.stdout)
+            self.assertNotIn("task_id\ttype", default.stdout)
+            self.assertNotIn("Coverage:", default.stdout)
+
+            detailed = subprocess.run(command + ["--details"], text=True, capture_output=True,
+                                      cwd=str(Path(__file__).resolve().parents[1]))
+            self.assertEqual(0, detailed.returncode, detailed.stdout + detailed.stderr)
+            self.assertIn("Verovo task economics", detailed.stdout)
+            self.assertIn("Coverage:", detailed.stdout)
+            self.assertIn("task_id\ttype", detailed.stdout)
 
     def test_cli_refuses_output_over_input(self):
         with tempfile.TemporaryDirectory() as tmp:

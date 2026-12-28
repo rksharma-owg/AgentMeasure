@@ -1,5 +1,16 @@
 # Examples
 
+## SC-AUDIT-001 buyer-task chain（买方账期核验）
+
+```bash
+./examples/buyer-task-e2e.sh
+```
+
+Runs the synthetic supplier-period chain with no network: canonical finance →
+proof export/replay → audit-case spend actions → buyer review. It asserts that
+replay matches, `executes_payment=false`, charges and delivery stay separate,
+and the buyer review keeps PASS and FAIL in different lanes.
+
 ## 2-minute end-to-end demo（推荐先跑这个）
 
 ```bash
@@ -48,7 +59,9 @@ The builder regenerates the case from the raw bundle; the committed
 See [`audit-golden-case/README.md`](audit-golden-case/README.md) for the anomaly
 map and coverage arithmetic.
 
-## SDK integration examples
+## SDK integration examples (open measurement layer)
+
+> Provider-side SDK work is an open measurement reference and a future hypothesis, not the current commercial line. Buyer-first scope: [`docs/ipd/README.md`](../docs/ipd/README.md).
 
 - [`sdk/examples/mcp-integration.js`](../sdk/examples/mcp-integration.js) — **MCP SDK v1 path**
   (`@modelcontextprotocol/sdk`): wrap tool handlers at registration; per-request
@@ -66,10 +79,10 @@ cd sdk && node examples/mcp-integration.js      # v1
 cd sdk && node examples/mcp-integration-v2.js   # v2 (primary)
 ```
 
-## Onboarding your own MCP server (3 steps)
+## Onboarding your own MCP server (historical provider measurement)
 
 1. Install from the release tarball (npm registry publish pending):
-   `npm install https://github.com/roy-tong/verovo/releases/download/v0.1.1/verovo-mcp-0.1.1.tgz`
+   `npm install https://github.com/roy-tong/Verovo/releases/download/v0.1.1/verovo-mcp-0.1.1.tgz`
 2. Wrap your tool handlers as in `sdk/examples/mcp-integration-v2.js` (v2) or
    `mcp-integration.js` (v1)
 3. Point the metrics tool at the events file:
@@ -78,5 +91,5 @@ cd sdk && node examples/mcp-integration-v2.js   # v2 (primary)
 python3 product/local-analytics.py ~/.verovo/events/verovo-events.jsonl --project github.com/you/your-server
 ```
 
-Questions? [Issue #2: First external Provider onboarding](https://github.com/roy-tong/verovo/issues/2)
+Questions? [Issue #2: First external Provider onboarding](https://github.com/roy-tong/Verovo/issues/2)
 is the front door — we'll add you to the conformance list.

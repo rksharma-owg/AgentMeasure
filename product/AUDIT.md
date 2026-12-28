@@ -1,5 +1,9 @@
 # Verovo Audit — a 7-day capability performance audit
 
+> **历史假设，非当前商业入口。** 当前首个商业场景是买方账期独立核验，见
+> [`docs/ipd/scenarios/SC-AUDIT-001.md`](../docs/ipd/scenarios/SC-AUDIT-001.md)。
+> 本文保留为 Provider 侧测量服务的历史设计，不再作为当前对外报价或产品承诺。
+
 > **In one line: find out what your agent traffic actually is — hidden retries, wasted spend, polluted "production" numbers — in one week, without your data leaving your machine.**
 
 You know how many MCP / API calls you receive. You probably don't know:
@@ -11,7 +15,7 @@ You know how many MCP / API calls you receive. You probably don't know:
 
 The Verovo Audit answers these with an evidence-graded measurement, not another dashboard.
 
-**Start here: [Issue #2 — First external Provider onboarding](https://github.com/roy-tong/verovo/issues/2)** · [How the standard works](../README.md)
+**Start here: [Issue #2 — First external Provider onboarding](https://github.com/roy-tong/Verovo/issues/2)** · [How the standard works](../README.md)
 
 ---
 
@@ -47,9 +51,9 @@ Every number carries a **Measurement Label** (coverage / sampling / policy / met
 
 ## How integration works (≤30 minutes)
 
-1. Install the SDK from the [v0.1.1 release](https://github.com/roy-tong/verovo/releases/tag/v0.1.1):
+1. Install the SDK from the [v0.1.1 release](https://github.com/roy-tong/Verovo/releases/tag/v0.1.1):
    ```bash
-   npm install https://github.com/roy-tong/verovo/releases/download/v0.1.1/verovo-mcp-0.1.1.tgz
+   npm install https://github.com/roy-tong/Verovo/releases/download/v0.1.1/verovo-mcp-0.1.1.tgz
    ```
 2. Wrap your tool handlers — [v2 example](../sdk/examples/mcp-integration-v2.js) (MCP SDK v2) or [v1 example](../sdk/examples/mcp-integration.js):
    ```js
@@ -99,4 +103,4 @@ Day 8+    you pick an action; optional re-measure proves the before/after
 
 ---
 
-**→ Apply: [Provider Trial form](https://github.com/roy-tong/verovo/issues/new?template=5-provider-trial.yml)** (five fields, ~2 minutes) · [Program details → Issue #2](https://github.com/roy-tong/verovo/issues/2) · [Website](https://roy-tong.github.io/Verovo/)
+**→ Apply: [Provider Trial form](https://github.com/roy-tong/Verovo/issues/new?template=5-provider-trial.yml)** (five fields, ~2 minutes) · [Program details → Issue #2](https://github.com/roy-tong/Verovo/issues/2) · [Website](https://roy-tong.github.io/Verovo/)

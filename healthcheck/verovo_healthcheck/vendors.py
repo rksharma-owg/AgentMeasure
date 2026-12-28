@@ -143,10 +143,14 @@ def _judge_one(rec: Dict[str, Any], vendor: Dict[str, Any]) -> str:
     if billed is None or human is None or addressed is None or recontacted is None:
         return CANNOT_SETTLE
 
-    # A human finishing the conversation is not an AI resolution under any
-    # vendor rule we have read.
-    if human:
+    handoff_policy = vendor.get("human_handoff_policy")
+    handoff_type = str(rec.get("handoff_type") or "").strip().lower().replace("-", "_").replace(" ", "_")
+    if human and not handoff_policy:
         should_bill = False
+    elif human and handoff_type in handoff_policy.get("not_billable", []):
+        should_bill = False
+    elif human and handoff_type not in handoff_policy.get("billable", []):
+        return CANNOT_SETTLE
     elif not addressed:
         should_bill = False
     elif recontacted:
@@ -178,6 +182,22 @@ def _judge_one(rec: Dict[str, Any], vendor: Dict[str, Any]) -> str:
     return AGREES
 
 
+def _supplement_evidence(rec: Dict[str, Any], vendor: Dict[str, Any]) -> List[str]:
+    missing = [
+        field for field in (
+            "vendor_billed", "human_agent_participated", "issue_addressed",
+            "customer_recontacted_within_window",
+        )
+        if _as_bool(rec.get(field)) is None
+    ]
+    policy = vendor.get("human_handoff_policy")
+    handoff_type = str(rec.get("handoff_type") or "").strip().lower().replace("-", "_").replace(" ", "_")
+    known_types = set(policy.get("billable", [])) | set(policy.get("not_billable", [])) if policy else set()
+    if policy and _as_bool(rec.get("human_agent_participated")) and handoff_type not in known_types:
+        missing.append("handoff_type")
+    return missing
+
+
 def recount(export: Dict[str, Any], vendor_id: str) -> Dict[str, Any]:
     """Apply the vendor's own rules line by line. Returns findings both ways."""
     vendor = get_vendor(vendor_id)
@@ -189,18 +209,46 @@ def recount(export: Dict[str, Any], vendor_id: str) -> Dict[str, Any]:
     three_state_counts = {PASS: 0, FAIL: 0, UNPROVABLE: 0}
     billed_count = 0
     verdicts = []
+    evidence_requests = []
+    id_lines: Dict[str, List[int]] = {}
+    id_order: List[str] = []
     for i, rec in enumerate(records):
+        line_no = i + 2  # 1-based with header
+        raw_cid = rec.get("conversation_id")
+        if raw_cid is not None and str(raw_cid).strip() != "":
+            key = str(raw_cid).strip()
+            if key not in id_lines:
+                id_lines[key] = []
+                id_order.append(key)
+            id_lines[key].append(line_no)
         verdict = _judge_one(rec, vendor)
         counts[verdict] += 1
         three_state_counts[THREE_STATE[verdict]] += 1
         if _as_bool(rec.get("vendor_billed")):
             billed_count += 1
-        verdicts.append({
-            "line": i + 2,  # 1-based with header
+        entry = {
+            "line": line_no,
             "conversation_id": rec.get("conversation_id"),
             "verdict": verdict,
             "verdict_3state": THREE_STATE[verdict],
-        })
+        }
+        if verdict == CANNOT_SETTLE:
+            missing = _supplement_evidence(rec, vendor)
+            if missing:
+                entry["review_required"] = True
+                entry["supplement_evidence"] = missing
+                evidence_requests.append({
+                    "line": line_no,
+                    "conversation_id": rec.get("conversation_id"),
+                    "supplement_evidence": missing,
+                })
+        verdicts.append(entry)
+
+    duplicate_conversation_ids = [
+        {"conversation_id": key, "lines": id_lines[key], "count": len(id_lines[key])}
+        for key in id_order
+        if len(id_lines[key]) > 1
+    ]
 
     over = counts[BILLED_BUT_NOT_BILLABLE]
     under = counts[BILLABLE_BUT_NOT_BILLED]
@@ -221,7 +269,9 @@ def recount(export: Dict[str, Any], vendor_id: str) -> Dict[str, Any]:
         "net_findings": net,
         "cannot_settle_share": round(cannot / len(records), 4) if records else 0.0,
         "columns_missing": export["columns_missing"],
+        "duplicate_conversation_ids": duplicate_conversation_ids,
         "verdicts": verdicts,
+        "evidence_requests": evidence_requests,
     }
     if price:
         result["variance"] = round(net * price, 2)
@@ -237,6 +287,16 @@ def recount_report(result: Dict[str, Any]) -> str:
     out = []
     out.append("Tier 1 Recount — the vendor's own published rules")
     out.append("=" * W)
+    dups = result.get("duplicate_conversation_ids") or []
+    if dups:
+        out.append("WARNING: duplicate conversation_id rows detected (all raw rows kept; not auto-deduplicated):")
+        for d in dups[:10]:
+            line_str = ", ".join(str(x) for x in d["lines"])
+            out.append("  - %s: %d rows (lines %s)" % (d["conversation_id"], d["count"], line_str))
+        if len(dups) > 10:
+            out.append("  - ... and %d more duplicate IDs" % (len(dups) - 10))
+        out.append("Verify export grain (one row per conversation vs multi-event) before disputing variance.")
+        out.append("")
     if "variance" in result:
         billed_total = round(result["billed_by_vendor"] * result["unit_price"], 2)
         out.append("Rule-priced billed flags: %s %.2f; identified net variance: %s %+.2f"

@@ -1,0 +1,85 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+# Unified PyPI distribution for Verovo (healthcheck + buyer-ledger).
+# JSON exports keep the stable tool tag "verovo-healthcheck" from schema v1.
+name = "verovo"
+dynamic = ["version"]
+description = "Check AI bills against your own records and compare the cost of tools and sources on tasks your team accepts."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = ["ovo-lab>=1.1.1"]
+license = { text = "MIT" }
+keywords = ["agent", "codex", "claude", "ai-billing", "invoice-reconciliation", "agent-economics", "tool-selection", "mcp", "buyer-ledger"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.11",
+    "Topic :: Software Development :: Quality Assurance",
+]
+
+[project.optional-dependencies]
+telemetry = ["ovo-lab>=1.1.1"]
+browser = ["playwright>=1.40"]
+
+[project.urls]
+Homepage = "https://roy-tong.github.io/Verovo/"
+Repository = "https://github.com/roy-tong/Verovo"
+
+[project.scripts]
+verovo = "verovo_healthcheck.cli:main"
+verovo-ledger = "buyer_ledger.cli:main"
+verovo-mcp = "verovo_healthcheck.mcp_server:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "verovo_healthcheck.__version__"}
+
+[tool.setuptools]
+packages = [
+    "buyer_ledger",
+    "verovo_healthcheck",
+    "verovo_local_runner",
+    "verovo_healthcheck._skills",
+    "buyer_ledger.close_report_parts",
+    "verovo_healthcheck.cli_commands",
+    "verovo_healthcheck.checks_parts",
+    "verovo_healthcheck.settle_parts",
+]
+
+[tool.setuptools.package-dir]
+buyer_ledger = "buyer-ledger/buyer_ledger"
+verovo_healthcheck = "healthcheck/verovo_healthcheck"
+verovo_local_runner = "healthcheck/verovo_local_runner"
+"buyer_ledger.close_report_parts" = "buyer-ledger/buyer_ledger/close_report_parts"
+"verovo_healthcheck.cli_commands" = "healthcheck/verovo_healthcheck/cli_commands"
+"verovo_healthcheck.checks_parts" = "healthcheck/verovo_healthcheck/checks_parts"
+"verovo_healthcheck.settle_parts" = "healthcheck/verovo_healthcheck/settle_parts"
+"verovo_healthcheck._skills" = "skills/verovo"
+
+[tool.setuptools.package-data]
+"verovo_healthcheck._skills" = ["*.md"]
+verovo_healthcheck = [
+    "fixtures/*.jsonl",
+    "fixtures/*.csv",
+    "fixtures/fiqa-frozen-144/*.jsonl",
+    "fixtures/fiqa-frozen-144/*.tsv",
+    "fixtures/fiqa-frozen-144/*.json",
+    "demo/*.jsonl",
+    "demo/*.csv",
+    "demo/*.json",
+    "pack_invariants.json",
+    "_kernel/*",
+    "vendor-rules.json",
+    "search-scrape-tariffs.json",
+]
+buyer_ledger = [
+    "data/tools.json",
+    "data/delivery-contract.json",
+    "data/ocr_image.swift",
+]

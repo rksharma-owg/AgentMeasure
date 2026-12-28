@@ -1,6 +1,6 @@
 # Verovo local CLI
 
-Verovo is the independent measurement and audit layer for AI agents. Review charges, prepare line-level spend actions, check delivery and measure task economics with explicit evidence gaps. Financial correctness, authorization, delivery and economic value remain separate conclusions.
+Verovo is the independent measurement and audit layer for AI agents. Review charges, prepare line-level spend actions, check delivery and measure task economics with explicit evidence gaps. Financial correctness, control (authorization), delivery and economic value remain separate conclusions.
 
 Python 3.9+ standard library only. Local workflows; no runtime dependencies and no automatic upload.
 
@@ -43,7 +43,9 @@ python3 healthcheck/verovo economics \
   --json economics.json --markdown economics.md
 ```
 
-Connect tasks, agent runs, usage, invoices and verified outcomes. Compare direct and allocated costs, cost per verified success and supplier or workflow scenarios. Incomplete cost or outcome coverage remains explicit. [Task economics](https://github.com/roy-tong/Verovo/blob/main/docs/task-economics.md).
+Connect tasks, agent runs, usage, invoices and verified outcomes. The default terminal report leads with confirmed economics and open business items; `--details` adds calculation rows and audit detail. Incomplete cost or outcome coverage remains explicit. [Task economics](https://github.com/roy-tong/Verovo/blob/main/docs/task-economics.md).
+
+`verovo sources` lists every supported local runtime; `verovo sources --check` produces a separate complete report per runtime without merging amounts or evidence.
 
 ## Export and replay a period proof
 

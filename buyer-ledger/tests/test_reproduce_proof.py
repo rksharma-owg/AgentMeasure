@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import subprocess
 import sys
@@ -21,6 +22,25 @@ class ReproduceProofTest(unittest.TestCase):
         rp.build_bundle([self.fixture / "events.jsonl"], period="2026-10",
                         rule_map_path=self.fixture / "rule-map.json", out_dir=self.source,
                         data_classification="synthetic")
+
+    def test_exported_bundle_carries_the_shared_validation_verdict(self):
+        out = self.root / "proof-shared"
+        reproduce_proof.export_proof(self.source, out, by="proof-reviewer")
+        proof = json.loads((out / "proof.json").read_text(encoding="utf-8"))
+        shared = proof.get("shared_validation")
+        if shared is None:
+            self.skipTest("ovo_acceptance 不可导入：本次导出如实未做共享校验")
+        self.assertTrue(shared["checked"])
+        self.assertEqual("ovo_acceptance.model.validate_bundle", shared["validator"])
+        self.assertTrue(shared["ok"], shared)
+        self.assertEqual(0, shared["errors"])
+        identity = shared["module"]
+        self.assertEqual("ovo_acceptance.model", identity["module"])
+        loaded_path = Path(identity["path"])
+        self.assertEqual(str(loaded_path.resolve()), identity["path"])
+        self.assertEqual("model.py", loaded_path.name)
+        self.assertEqual("sha256:" + hashlib.sha256(loaded_path.read_bytes()).hexdigest(),
+                         identity["source_sha256"])
 
     def test_export_projects_replay_without_claiming_external_acceptance(self):
         out = self.root / "proof"

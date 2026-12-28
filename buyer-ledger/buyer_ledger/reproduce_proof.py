@@ -7,13 +7,85 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import re
 import shutil
+import subprocess
+import sys
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict
 
 from . import reproduce
+
+# 家族证明契约的正本是 `ovo-acceptance/ovo_acceptance/proof.py`。这里与
+# `healthcheck/verovo_healthcheck/proof_export.py` 各自独立可安装，都不在运行时
+# 依赖那个兄弟目录，所以各自声明同一份常量；`ovo-acceptance/tests/`
+# `test_family_proof_vocabulary.py` 负责静态比对这些副本是否仍然一致。
+PROOF_SCHEMA = "ovo.proof/1"
+CHECKS_SCHEMA = "ovo.proof-checks/1"
+REPLAY_SCHEMA = "ovo.replay-manifest/1"
+
+#: 共享验证器只做结构校验；它不是业务结果，也不是「这份 proof 有效」的背书。
+SHARED_VALIDATOR_BOUNDARY = "共享验证器只校验结构与投影一致，不验收业务结果"
+
+
+def _shared_validator():
+    """找到 ``ovo_acceptance.model``；找不到返回 None（导出不能因此失败）。"""
+    try:
+        from ovo_acceptance import model as shared_model  # type: ignore
+        return shared_model
+    except ImportError:
+        pass
+    roots = []
+    env = os.environ.get("OVO_LAB_HOME") or os.environ.get("OVO_ACCEPTANCE_HOME")
+    if env:
+        roots.append(Path(env).expanduser())
+    for parent in Path(__file__).resolve().parents:
+        for name in ("ovo-lab", "ovo-acceptance"):
+            candidate = parent / name
+            if (candidate / "ovo_acceptance" / "model.py").is_file():
+                roots.append(candidate)
+    for root in roots:
+        text = str(root)
+        added = text not in sys.path
+        if added:
+            sys.path.insert(0, text)
+        try:
+            from ovo_acceptance import model as shared_model  # type: ignore
+            return shared_model
+        except ImportError:
+            if added and text in sys.path:
+                sys.path.remove(text)
+    return None
+
+
+def _shared_validation(bundle: Dict[str, Any]) -> Dict[str, Any]:
+    """Hand the exported bundle to ``ovo_acceptance``; absence is reported, not faked."""
+    shared_model = _shared_validator()
+    if shared_model is None:
+        return {"checked": False,
+                "reason": "ovo_acceptance not importable; bundle was not checked by the shared validator",
+                "boundary": SHARED_VALIDATOR_BOUNDARY}
+    try:
+        result = shared_model.validate_bundle(bundle)
+    except Exception as exc:  # noqa: BLE001 the validator must not break the export
+        return {"checked": False, "reason": "shared validator failed: %s" % exc,
+                "boundary": SHARED_VALIDATOR_BOUNDARY}
+    body = {"checked": True, "ok": bool(result.get("ok")),
+            "verdict": result.get("verdict"),
+            "contract_id": result.get("contract_id"),
+            "errors": len(result.get("errors") or []),
+            "validator": "ovo_acceptance.model.validate_bundle",
+            "boundary": SHARED_VALIDATOR_BOUNDARY}
+    try:
+        from ovo_acceptance import runtime_manifest  # type: ignore
+        body["module"] = runtime_manifest.module_record(shared_model, distribution="ovo-lab")
+    except (ImportError, OSError, TypeError, ValueError):
+        pass
+    return body
+
 
 
 class ProofExportError(ValueError):
@@ -31,6 +103,25 @@ def _write(path: Path, value: Any) -> None:
 
 def _sha(path: Path) -> str:
     return "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _git_provenance() -> Dict[str, Any]:
+    """Resolve current git commit when running from a checkout; omit silently if unavailable."""
+    repo_root = Path(__file__).resolve().parents[2]
+    try:
+        commit = subprocess.check_output(
+            ["git", "-C", str(repo_root), "rev-parse", "HEAD"],
+            stderr=subprocess.DEVNULL, text=True, timeout=3,
+        ).strip()
+        if not re.match(r"^[0-9a-f]{40}$", commit):
+            return {}
+        dirty = bool(subprocess.check_output(
+            ["git", "-C", str(repo_root), "status", "--porcelain"],
+            stderr=subprocess.DEVNULL, text=True, timeout=3,
+        ).strip())
+        return {"git_commit": commit, "git_dirty": dirty}
+    except (OSError, subprocess.SubprocessError):
+        return {}
 
 
 def _pick(source: Dict[str, Any], fields: tuple[str, ...]) -> Dict[str, Any]:
@@ -164,17 +255,19 @@ def export_proof(source_dir: str | Path, out_dir: str | Path, *, by: str) -> Dic
             "escalations": [],
         }
         replay = {
-            "schema": "ovo.replay-manifest/1", "contract_id": contract_id,
+            "schema": REPLAY_SCHEMA, "contract_id": contract_id,
             "status": "UNAVAILABLE",
             "commands": [{"name": "validate-projection",
                           "argv": ["python3", "-m", "ovo_acceptance", "proof", "${PROOF_DIR}"]}],
             "inputs": [], "missing": ["self-contained source inputs are not copied into this projection"],
         }
+        proof_env = {"generator": reproduce.GENERATOR,
+                     "generator_version": reproduce.GENERATOR_VERSION}
+        proof_env.update(_git_provenance())
         proof = {
-            "schema": "ovo.proof/1", "proof_id": "proof-" + safe_period,
+            "schema": PROOF_SCHEMA, "proof_id": "proof-" + safe_period,
             "contract_id": contract_id, "product": "verovo", "generated_at": generated,
-            "environment": {"generator": reproduce.GENERATOR,
-                            "generator_version": reproduce.GENERATOR_VERSION},
+            "environment": proof_env,
             "artifacts": artifacts,
             "replay": {"manifest": "replay/manifest.json", "status": "UNAVAILABLE",
                        "missing": list(replay["missing"])},
@@ -184,8 +277,12 @@ def export_proof(source_dir: str | Path, out_dir: str | Path, *, by: str) -> Dic
                             "No causal or commercial claim is made"],
         }
         _write(temp / "bundle.json", bundle)
+        # Export hands the bundle to the shared validator once; absence is reported, not faked.
+        shared = _shared_validation(bundle)
+        if shared.get("checked"):
+            proof["shared_validation"] = shared
         _write(temp / "contract.json", contract)
-        _write(temp / "checks.json", {"schema": "ovo.proof-checks/1",
+        _write(temp / "checks.json", {"schema": CHECKS_SCHEMA,
                                       "contract_id": contract_id, "checks": checks})
         _write(temp / "proof.json", proof)
         _write(temp / "replay/manifest.json", replay)

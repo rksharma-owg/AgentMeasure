@@ -26,7 +26,7 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP, ROUND_DOWN
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from . import money
+from . import labor_cost, money, tool_metrics
 
 
 class EconomicsError(ValueError):
@@ -187,6 +187,15 @@ def _buyer_verified(item: Dict[str, Any]) -> bool:
                 and buyer_evidence(item))
 
 
+def normalize_outcome_status(value: Any) -> str:
+    status = str(value or "").strip().lower() or "unknown"
+    if status in ("success", "succeeded", "resolved", "done"):
+        return "success"
+    if status in ("failure", "failed"):
+        return "failure"
+    return status
+
+
 def _approval(rule: Dict[str, Any]) -> Tuple[str, str]:
     return (
         str(rule.get("confirmed_by") or rule.get("approved_by") or "").strip(),
@@ -324,6 +333,86 @@ def recalculate_charge(item: Dict[str, Any], pricing_rules: Dict[str, Dict[str, 
     return result
 
 
+def task_result_view(result: Dict[str, Any]) -> Dict[str, Any]:
+    """Project calculation completeness without upgrading financial or outcome evidence."""
+    case_id = str(result.get("case_id") or "")
+    totals = result.get("totals") or {}
+    unallocated = result.get("unallocated") or []
+    allocation_complete = all(
+        str(row.get("status") or "") == "complete"
+        for row in (result.get("allocation_coverage") or []))
+    complete = (totals.get("cost_status") == "complete"
+                and totals.get("success_denominator_status") == "complete"
+                and not unallocated and allocation_complete)
+
+    completed = [
+        "Attributed cost subtotal: %s %s." % (
+            totals.get("attributed_cost_subtotal"), result.get("currency"))]
+    success_count = totals.get("verified_success_tasks")
+    if isinstance(success_count, int) and not isinstance(success_count, bool):
+        completed.append("Buyer-verified successful tasks: %d." % success_count)
+    observations = [
+        "Cost coverage: %s; outcome denominator: %s." % (
+            totals.get("cost_status"), totals.get("success_denominator_status")),
+        str(totals.get("cost_per_verified_success_reason") or ""),
+    ]
+
+    missing = []
+    for row in unallocated:
+        missing.append({
+            "code": "FINANCIAL_COVERAGE_OPEN",
+            "detail": "%s %s: %s" % (row.get("kind"), row.get("id"), row.get("reason")),
+            "scope": "cost_allocation",
+            "blocking": True,
+        })
+    if totals.get("cost_status") != "complete" and not unallocated:
+        missing.append({
+            "code": "COST_COVERAGE_INCOMPLETE",
+            "detail": str(totals.get("cost_per_verified_success_reason") or
+                          "Fully loaded cost remains incomplete."),
+            "scope": "cost_allocation",
+            "blocking": True,
+        })
+    if totals.get("success_denominator_status") != "complete":
+        missing.append({
+            "code": "OUTCOME_EVIDENCE_INCOMPLETE",
+            "detail": str(totals.get("cost_per_verified_success_reason") or
+                          "Buyer outcome evidence is incomplete."),
+            "scope": "business_acceptance",
+            "blocking": True,
+        })
+
+    evidence_refs = []
+    for row in ((result.get("outcomes") or []) + (result.get("loss_events") or [])
+                + (result.get("findings") or [])):
+        ref = str(row.get("source_ref") or "").strip()
+        if ref and ref not in evidence_refs:
+            evidence_refs.append(ref)
+    for row in result.get("allocation") or []:
+        ref = str((row.get("driver") or {}).get("source_ref") or "").strip()
+        if ref and ref not in evidence_refs:
+            evidence_refs.append(ref)
+    next_actions = [] if complete else [{
+        "kind": "capability",
+        "description": "Resolve the scoped financial or outcome evidence, then rerun task economics.",
+        "requires_user": True,
+        "capability": "verovo.economics",
+    }]
+    return {
+        "schema": "ovo.task-result/1",
+        "task_id": case_id,
+        "product": "verovo",
+        "status": "completed" if complete else "partial_result",
+        "completed": completed,
+        "observations": [text for text in observations if text],
+        "evidence_refs": evidence_refs,
+        "missing_conditions": missing,
+        "next_actions": next_actions,
+        "user_decision_required": False,
+        "resume_ref": case_id,
+    }
+
+
 def evaluate(case: Dict[str, Any]) -> Dict[str, Any]:
     if not isinstance(case, dict):
         raise EconomicsError("case must be an object")
@@ -346,6 +435,9 @@ def evaluate(case: Dict[str, Any]) -> Dict[str, Any]:
     cost_items = _list(case, "cost_items")
     outcomes = _list(case, "outcomes")
     loss_events = _list(case, "loss_events")
+    decision_opportunities = _list(case, "decision_opportunities")
+    slot_decision_opportunities = _list(case, "slot_decision_opportunities")
+    candidate_funnel = tool_metrics.candidate_funnel(decision_opportunities, slot_decisions=slot_decision_opportunities or None)
     rules_raw = _list(case, "allocation_rules")
     rules: Dict[str, Dict[str, Any]] = {}
     for index, rule in enumerate(rules_raw):
@@ -434,7 +526,7 @@ def evaluate(case: Dict[str, Any]) -> Dict[str, Any]:
         if not str(item.get("currency") or "").strip():
             record_unallocated("usage", usage_id, "financialized usage currency is unknown")
             continue
-        if item.get("financial_status") in ("unknown", "unpriced", "difference"):
+        if item.get("financial_status") in ("unknown", "unpriced", "difference", "unallocated"):
             record_unallocated("usage", usage_id, "usage cost is open pending reconciliation",
                                amount, non_allocatable=True)
             continue
@@ -559,14 +651,16 @@ def evaluate(case: Dict[str, Any]) -> Dict[str, Any]:
     value_complete = True
     for item in outcomes:
         if isinstance(item, dict) and _buyer_verified(item):
-            task_statuses.setdefault(item.get("task_id"), set()).add(item.get("status"))
+            status = normalize_outcome_status(item.get("status"))
+            if status in ("success", "failure", "reverted"):
+                task_statuses.setdefault(item.get("task_id"), set()).add(status)
     for index, item in enumerate(outcomes):
         if not isinstance(item, dict):
             raise EconomicsError("outcomes[%d] must be an object" % index)
         task_id = _text(item.get("task_id"), "outcomes[%d].task_id" % index)
         if task_id not in tasks:
             raise EconomicsError("outcome references unknown task: %s" % task_id)
-        status = str(item.get("status") or "")
+        status = normalize_outcome_status(item.get("status"))
         source_ref = str(item.get("source_ref") or "").strip()
         identity = (task_id, source_ref, status)
         if source_ref and identity in seen_outcomes:
@@ -580,7 +674,7 @@ def evaluate(case: Dict[str, Any]) -> Dict[str, Any]:
             buyer_verified = False
             findings.append({"code": "conflicting_outcome", "severity": "review",
                              "task_id": task_id, "message": "conflicting task states require reconciliation"})
-        decisive = buyer_verified and not conflict
+        decisive = buyer_verified and not conflict and status in ("success", "failure")
         if decisive:
             denominator_unknown.discard(task_id)
             outcome_status[task_id] = status == "success"
@@ -642,6 +736,8 @@ def evaluate(case: Dict[str, Any]) -> Dict[str, Any]:
     financial_candidates = sum(1 for item in usage.values() if item.get("financialized") is True) + len(cost_items)
     cost_complete = bool(financial_candidates) and not unallocated and not coverage_unknown and not case_cost_open
 
+    outcome_evidence = {row["task_id"]: str(row.get("source_ref") or "")
+                        for row in outcome_rows if row.get("verification_status") == "verified"}
     rows: List[Dict[str, Any]] = []
     total_cost = Decimal("0")
     for task_id, task in tasks.items():
@@ -652,6 +748,13 @@ def evaluate(case: Dict[str, Any]) -> Dict[str, Any]:
         success = outcome_status[task_id]
         rows.append({
             "task_id": task_id, "type": task.get("type", ""),
+            "group": str(task.get("group") or ""),
+            "comparable_group": str(task.get("comparable_group") or ""),
+            "acceptance_rubric_ref": str(task.get("acceptance_rubric_ref") or ""),
+            "observed_at": str(task.get("observed_at") or ""),
+            "quality_score": task.get("quality_score"),
+            "retry_cost": str(task.get("retry_cost") or "0"),
+            "success_evidence_ref": outcome_evidence.get(task_id, ""),
             "direct_cost": str(direct_cost), "allocated_cost": str(shared_cost),
             "fully_loaded_cost": str(total),
             "cost_status": "attributed_subtotal" if not cost_complete else "complete",
@@ -723,6 +826,43 @@ def evaluate(case: Dict[str, Any]) -> Dict[str, Any]:
             "status": item.get("status", "unknown"), "source_ref": item.get("source_ref", ""),
         })
 
+    rate_card = case.get("labor_rate_card")
+    labor_rows = []
+    labor_total = Decimal("0")
+    labor_unknown = []
+    labor_by_task: Dict[str, Dict[str, Any]] = {}
+    for task_id, task in tasks.items():
+        effort = task.get("human_effort_minutes")
+        if effort is None:
+            continue
+        if rate_card is None:
+            labor_unknown.append({"task_id": task_id, "reason": "labor rate card is missing"})
+            labor_by_task[task_id] = {"status": "UNKNOWN", "labor_cost": None}
+            continue
+        try:
+            priced = labor_cost.price_effort(
+                effort, str(task.get("labor_role") or ""), rate_card,
+                str(task.get("observed_at") or ""))
+        except labor_cost.LaborCostError as exc:
+            raise EconomicsError("labor pricing failed for %s: %s" % (task_id, exc))
+        if priced["status"] == "PRICED":
+            labor_total += Decimal(priced["labor_cost"])
+            labor_by_task[task_id] = priced
+            labor_rows.append({"task_id": task_id, **priced})
+        else:
+            labor_unknown.append({"task_id": task_id, "reason": priced["reason"]})
+            labor_by_task[task_id] = {"status": "UNKNOWN", "labor_cost": None,
+                                      "reason": priced["reason"]}
+    labor_complete = not labor_unknown and bool(labor_rows)
+    fully_loaded_with_labor = (
+        _money(total_cost + labor_total) if labor_complete and cost_complete else None)
+    for row in rows:
+        priced = labor_by_task.get(row["task_id"])
+        row["human_labor_cost"] = priced.get("labor_cost") if priced else None
+        row["fully_loaded_cost_with_labor"] = (
+            str(_money(Decimal(row["fully_loaded_cost"]) + Decimal(priced["labor_cost"])))
+            if priced and priced.get("status") == "PRICED" else None)
+
     coverage_amounts_known = not coverage_unknown and not case_cost_open
     allocatable = total_cost + unallocated_amount + non_allocatable_amount
     allocation_coverage = [{
@@ -735,24 +875,24 @@ def evaluate(case: Dict[str, Any]) -> Dict[str, Any]:
         "open_items": len(unallocated) + (1 if case_cost_open else 0),
         "identity": "allocatable = allocated + unallocated + non_allocatable",
     }]
-    reported_success_count: Optional[int] = (
-        None if denominator_unknown and not success_count else success_count)
+    reported_success_count: Optional[int] = None if denominator_unknown and not success_count else success_count
     coverage = {
-        "tasks": len(tasks), "runs": len(runs), "usage": len(usage),
-        "financial_documents": len(documents), "cost_items": len(cost_items),
-        "outcomes": len(outcomes),
-        "verified_success_tasks": reported_success_count,
-        "outcome_unknown_tasks": len(denominator_unknown),
-        "unallocated_items": len(unallocated),
+        "tasks": len(tasks), "runs": len(runs), "usage": len(usage), "financial_documents": len(documents),
+        "cost_items": len(cost_items), "outcomes": len(outcomes), "unallocated_items": len(unallocated),
+        "decision_opportunities": len(decision_opportunities), "slot_decision_opportunities": len(slot_decision_opportunities),
+        "verified_success_tasks": reported_success_count, "outcome_unknown_tasks": len(denominator_unknown),
     }
     result = {
         "schema_version": "1.0", "kind": "verovo.task-economics",
         "case_id": case_id, "currency": currency, "period": period,
         "coverage": coverage,
+        "candidate_funnel": candidate_funnel,
         "totals": {
             "cost_status": "complete" if cost_complete else "unknown",
             "attributed_cost_subtotal": str(_money(total_cost)),
-            "fully_loaded_cost": str(_money(total_cost)) if cost_complete else None,
+            "fully_loaded_cost": str(_money(total_cost)) if cost_complete else None, "human_labor_cost": str(_money(labor_total)) if labor_complete else None,
+            "fully_loaded_cost_with_labor": str(fully_loaded_with_labor)
+            if fully_loaded_with_labor is not None else None,
             "verified_success_tasks": reported_success_count,
             "success_denominator_status": "unknown" if denominator_unknown else "complete",
             "cost_per_verified_success": str(cost_per_success) if cost_per_success is not None else None,
@@ -776,6 +916,19 @@ def evaluate(case: Dict[str, Any]) -> Dict[str, Any]:
             "qualified from consistent procedural metadata, not cryptographic proof."
         ),
     }
+    result["labor"] = {
+        "status": "priced" if labor_complete else "unknown" if labor_unknown else "not_recorded",
+        "rate_card_present": rate_card is not None,
+        "currency": currency,
+        "tasks": labor_rows,
+        "unknown": labor_unknown,
+        "total_labor_cost": str(_money(labor_total)) if labor_complete else None,
+        "fully_loaded_cost_with_labor": str(fully_loaded_with_labor)
+        if fully_loaded_with_labor is not None else None,
+        "boundary": "Labor is priced only with a named role, effective dated rate, "
+                    "same currency and source; missing inputs stay UNKNOWN, never zero.",
+    }
+    result["task_result"] = task_result_view(result)
     return result
 
 
@@ -784,6 +937,58 @@ def load_case(path: str) -> Dict[str, Any]:
     if not isinstance(data, dict):
         raise EconomicsError("case file must contain an object")
     return data
+
+
+def business_report_text(result: Dict[str, Any]) -> str:
+    total = result["totals"]
+    task_result = result.get("task_result") or {}
+    complete = task_result.get("status") == "completed"
+    success_count = total.get("verified_success_tasks")
+    lines = [
+        "AI economics delivery — %s" % result["case_id"],
+        "",
+        "Business result: %s" % (
+            "complete cost and outcome view" if complete else
+            "partial delivery; confirmed results are available while open items remain"),
+        "",
+        "Confirmed attributed cost: %s %s" % (
+            result["currency"], total["attributed_cost_subtotal"]),
+        "Buyer-verified successful tasks: %s" % (
+            success_count if success_count is not None else "not yet determinable"),
+    ]
+    if total.get("fully_loaded_cost") is not None:
+        lines.append("Fully loaded cost: %s %s" % (
+            result["currency"], total["fully_loaded_cost"]))
+    if total.get("cost_per_verified_success") is not None:
+        lines.append("Cost per verified success: %s %s" % (
+            result["currency"], total["cost_per_verified_success"]))
+    if total.get("roi") is not None:
+        lines.append("Verified-value ROI: %s" % total["roi"])
+
+    missing = task_result.get("missing_conditions") or []
+    lines += ["", "Open items: %d" % len(missing)]
+    messages = []
+    for row in missing:
+        scope = row.get("scope")
+        if scope == "cost_allocation":
+            text = ("Some costs are not fully allocated; fully loaded cost and related ratios "
+                    "remain unavailable, while the confirmed subtotal stays usable.")
+        elif scope == "business_acceptance":
+            text = ("Some task outcomes are not buyer-verified; they are not counted as "
+                    "successful delivery.")
+        else:
+            text = "A scoped financial or outcome item remains open; no unknown value is filled in."
+        if text not in messages:
+            messages.append(text)
+    lines.extend("- %s" % row for row in messages)
+    lines += [
+        "",
+        "Next: use the confirmed results now and complete only the missing cost or outcome "
+        "records to unlock the remaining economics.",
+        "No payment, renewal or realized-saving decision is implied by this report.",
+        "For calculation rows and audit details, rerun with --details.",
+    ]
+    return "\n".join(lines)
 
 
 def report_text(result: Dict[str, Any]) -> str:

@@ -7,14 +7,15 @@ build-backend = "setuptools.build_meta"
 # The command is also `verovo`. JSON exports keep the stable tool tag
 # "verovo-healthcheck" from schema v1 — do not rename inside exports.
 name = "verovo"
-version = "0.17.2"
+dynamic = ["version"]
 description = "Independent measurement and audit for AI agents. Review charges, prepare line-level spend actions, and measure task economics with explicit evidence gaps."
 readme = "README.md"
 requires-python = ">=3.9"
+dependencies = ["ovo-lab>=1.1.1"]
 license = { text = "MIT" }
 keywords = ["agent", "codex", "claude", "observability", "measurement", "healthcheck", "conformance"]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
     "Intended Audience :: Developers",
     "License :: OSI Approved :: MIT License",
@@ -24,6 +25,9 @@ classifiers = [
     "Topic :: Software Development :: Quality Assurance",
 ]
 
+[project.optional-dependencies]
+telemetry = ["ovo-lab>=1.1.1"]
+
 [project.urls]
 Homepage = "https://roy-tong.github.io/Verovo/"
 Repository = "https://github.com/roy-tong/Verovo"
@@ -32,10 +36,16 @@ Repository = "https://github.com/roy-tong/Verovo"
 verovo = "verovo_healthcheck.cli:main"
 verovo-mcp = "verovo_healthcheck.mcp_server:main"
 
+[tool.setuptools.dynamic]
+version = {attr = "verovo_healthcheck.__version__"}
+
 [tool.setuptools]
 packages = [
     "verovo_healthcheck",
-    "verovo_healthcheck.lab",
+    "verovo_local_runner",
+    "verovo_healthcheck.cli_commands",
+    "verovo_healthcheck.checks_parts",
+    "verovo_healthcheck.settle_parts",
 ]
 
 [tool.setuptools.package-data]
@@ -47,5 +57,4 @@ verovo_healthcheck = [
     "demo/*.json",
     "pack_invariants.json",
     "vendor-rules.json",
-    "lab/schemas/funnel-event.schema.json",
 ]

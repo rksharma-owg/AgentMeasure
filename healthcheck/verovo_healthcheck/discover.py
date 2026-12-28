@@ -34,23 +34,27 @@ class DiscoveryResult:
 
     def selected_files(self) -> List[str]:
         for rt in self.runtimes:
-            if rt.supported:
+            if rt.supported and rt.files:
                 return rt.files
         return []
 
     def primary(self) -> Optional[RuntimeFound]:
         for rt in self.runtimes:
-            if rt.supported:
+            if rt.supported and rt.files:
                 return rt
         return None
 
 
+def _home(home: Optional[str] = None) -> str:
+    return home or os.environ.get("HOME") or os.path.expanduser("~")
+
+
 def codex_root(home: Optional[str] = None) -> str:
-    return os.path.join(home or os.path.expanduser("~"), ".codex", "sessions")
+    return os.path.join(_home(home), ".codex", "sessions")
 
 
 def claude_root(home: Optional[str] = None) -> str:
-    return os.path.join(home or os.path.expanduser("~"), ".claude", "projects")
+    return os.path.join(_home(home), ".claude", "projects")
 
 
 def _codex_date_of(path: str) -> Optional[datetime]:
@@ -148,6 +152,61 @@ def filter_by_date(paths: List[str], since: Optional[datetime],
             continue
         kept.append(path)
     return kept, skipped, undated
+
+
+INVENTORY_SCHEMA = "verovo.runtime-inventory/1"
+
+
+def _file_range(files: List[str]) -> tuple[Optional[str], Optional[str], int]:
+    stamps = []
+    for path in files:
+        try:
+            stamps.append(datetime.fromtimestamp(os.path.getmtime(path), tz=timezone.utc))
+        except OSError:
+            continue
+    if not stamps:
+        return None, None, 0
+    return (min(stamps).isoformat(), max(stamps).isoformat(), len(stamps))
+
+
+def inventory(since_days: Optional[int] = None, explicit_dir: Optional[str] = None,
+              scan_all: bool = False, now: Optional[datetime] = None,
+              since: Optional[datetime] = None, until: Optional[datetime] = None
+              ) -> dict:
+    result = discover(since_days=since_days, explicit_dir=explicit_dir,
+                      scan_all=scan_all, now=now, since=since, until=until)
+    rows = []
+    for runtime in result.runtimes:
+        earliest, latest, dated = _file_range(runtime.files)
+        rows.append({
+            "runtime": runtime.runtime,
+            "supported": runtime.supported,
+            "root": runtime.root,
+            "status": "discovered" if runtime.files else (
+                "unsupported" if not runtime.supported else "empty"),
+            "file_count": len(runtime.files),
+            "dated_file_count": dated,
+            "earliest": earliest,
+            "latest": latest,
+            "files": list(runtime.files),
+            "note": runtime.note,
+        })
+    return {
+        "schema": INVENTORY_SCHEMA,
+        "generated_at": (now or datetime.now(timezone.utc)).isoformat(),
+        "window": {
+            "since": since.isoformat() if since else None,
+            "until": until.isoformat() if until else None,
+            "all": bool(scan_all),
+        },
+        "runtimes": rows,
+        "file_count": sum(row["file_count"] for row in rows),
+        "discovered_runtimes": [row["runtime"] for row in rows if row["file_count"]],
+        "boundary": (
+            "Discovery is local and read-only. File presence does not prove complete usage, "
+            "a supplier charge, invoice accuracy or business value."
+        ),
+    }
 
 
 def discover(since_days: Optional[int] = None, explicit_dir: Optional[str] = None,

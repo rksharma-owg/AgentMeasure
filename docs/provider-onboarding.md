@@ -1,5 +1,7 @@
 # Provider Onboarding — one page
 
+> **Historical hypothesis.** Provider-side measurement is not the current commercial line. The current buyer-first product definition is in [`docs/product-definition.md`](product-definition.md); the IPD baseline is in [`docs/ipd/README.md`](ipd/README.md). This page is retained for the open measurement layer and future provider research.
+
 > For MCP/API providers joining an external measurement run (issue #6). You
 > bring 20–100 anonymized rows (or a public export); we return a measurement
 > check. No SDK required, no production traffic, nothing leaves your control
@@ -71,5 +73,5 @@ A run is **successful** when all four hold:
   (`conformance/README.md`) — receipt format, counting integrity, outcome
   audit families.
 
-Questions go in [issue #6](https://github.com/roy-tong/verovo/issues/6)
+Questions go in [issue #6](https://github.com/roy-tong/Verovo/issues/6)
 — public, so the next provider reads the answer.

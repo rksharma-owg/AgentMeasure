@@ -1,8 +1,8 @@
 # Buyer Ledger — 买方侧统一费用账本与对账审查
 
-> **Status: pre-M1。核心机制与合成端到端流程已测试；真实平台、真实账期与跨周会话仍未验证。**
-> 本目录是独立的买方侧产品线；`product/MVP.md` 的 Provider 侧范围不受影响。
-> `pipx install verovo` 覆盖 healthcheck、canonical finance 与 canonical Proof；本目录的 `python3 -m buyer_ledger` close/reproduce 仍需从源码 checkout 运行，不随该 wheel 提供。
+> **Status: 本地与合成验证；真实平台、真实账期与跨周会话尚未验证。**
+> 本目录是买方侧统一费用账本与月结产品线，属于 Buyer-first 主链。`product/` 下的 Provider-first 文档是历史假设，不是当前产品线；见 [`docs/ipd/README.md`](../docs/ipd/README.md)。
+> **包边界（2026-12-12）**：仓库根统一 `verovo` 分发包是 `buyer_ledger` 源码、运行时资产（`buyer_ledger/data/`）与 `verovo-ledger` 命令的**唯一所有者**（支持 `verovo ledger|close|bill-candidate|reproduce|contract ...` 与 `verovo-ledger`）；`verovo-buyer-ledger` 保留为零源码薄兼容别名包（`packages = []`，依赖 `verovo>=1.9.1`），消除双包文件所有权冲突；`benchmark/` 与 `lab/` 保持仅源码运行、不进 wheel。
 
 **一句话**：把多平台账单与用量记录收进本地账本，按账户和币种分别回答“平台收了多少、按已确认价格应是多少、哪些记录还无法判断”。
 
@@ -20,17 +20,30 @@
 | 定价 | 只选覆盖事件日的唯一政策；免费额度/阶梯价按计费作用域聚合；同版本政策不可变；旧失效估算会撤回 |
 | 快照 | 每次对账原子替换完整账期快照；重跑不会残留已失效金额 |
 | 证据 | 文件哈希、SourceDocument、源行定位、采集 run/recipe/audit 元数据可下钻 |
-| 工具能力目录 | 26 个国内外工具，记录买家/卖家角色、计费模型、计量单位、账单来源、审计能力和验证级别；报告自动披露未知 provider |
+| Adovo 账期复算 | `recalculate-period` 逐笔重算净实收与贡献，分别判断算术、订单可结算、买方验收与账期可比性；跨账期/账户/币种/精度不出差额，未决金额不计入已确认贡献 |
+| 工具能力目录 | 26 个国内外工具（研究语料约 110 个，目录只收编可核实条目），记录买家/卖家角色、计费模型、计量单位、账单来源、审计能力和验证级别；报告自动披露未知 provider |
 | 双视角 | 买家费用核验；卖家计量完整性。未计价/未关联用量不得直接宣称漏收收入 |
 | CDP 采集 | 附着用户自行启动的本地 Chrome，复用受审配方、域名/下载校验和同一入账管线；不接收密码 |
 
 ## 安装与验证
 
 ```bash
+# 方式一：安装仓库根统一 verovo 包（包含 verovo、verovo-ledger 与 verovo-mcp）
+pip install .
+verovo contract
+verovo ledger catalog summary
+verovo-ledger contract
+verovo-ledger recalculate-period --current bundle-v2.json --previous bundle-v1.json --buyer-acceptance acceptance.json
+
+# 方式二：单独安装 verovo-buyer-ledger 包（提供 verovo-ledger）
+pip install ./buyer-ledger
+verovo-ledger contract
+
+# 源码测试
 cd buyer-ledger
 python3 -m unittest discover -s tests -t .     # Buyer Ledger 全量单元与回归测试
 
-# 可选：真实浏览器采集
+# 可选：真实浏览器采集（或 pip install 'verovo-buyer-ledger[browser]'）
 pip install playwright && playwright install chromium
 
 # 可选：OpenAI 兼容 LLM，仅用于首次生成解析草案
@@ -153,6 +166,7 @@ $B close review ./close-2026-10 --by finance-reviewer \
 - 六份对象：`report.md`、`report.json`、`line-reconciliation.csv`、
   `review-queue.csv`、`evidence-index.json`、`manifest.json`（后者的输入
   hash / 规则版本 / 代码与算法版本 / 输出快照指纹支持 V23 重放）。
+- `report.md` 与终端摘要先回答付款/续约建议、账单与未解释差额、任务验收、任务成本和是否划算；未决事项存在时不建议直接付款或续约。内部裁决码、逐行差异和重放元数据保留在附录，不改变任何金额或裁决语义。
 - 四完成轴与 PASS/FAIL/UNKNOWN/UNPROVABLE 裁决分开显示；`finance_status=
   complete` 只代表资料与归集轴闭合，报告明确写“不可用于付款”。
 - 每行互斥落入 matched / explained adjustment / excluded pending
@@ -358,7 +372,7 @@ $B fetch --recipe recipe.json --period 2026-10 \
 
 | 项目 | 状态 |
 |---|---|
-| 173 项单元/回归测试 | ✅ 通过，覆盖金额、账户、币种、修订、定价、解析审批、原子恢复、能力目录、双视角、浏览器运行时边界、账期包导入/字段映射、可签核月结报告与追加式 revision/signoff |
+| 453 项单元/回归测试 | ✅ 通过，覆盖金额、账户、币种、修订、定价、解析审批、原子恢复、能力目录、双视角、浏览器运行时边界、账期包导入/字段映射、可签核月结报告与追加式 revision/signoff |
 | 合成 CSV 的 CLI 导入→复算→对账→报告 | ✅ 已端到端运行，重复导入幂等 |
 | 26 个工具的账单/计量维度编目 | ✅ 目录与未知 provider 披露已测试；不代表已接通 |
 | CDP loopback 附着、下载与自动分析 | ✅ 本机 Chrome 156 + 本地 HTTPS 合成账单：下载→入账→`--analyze` 出报告；未做真实平台账单后台验收 |

@@ -1,15 +1,35 @@
 # Verovo product definition
 
-Baseline: 2026-10-30. Implementation alignment: 2026-11-23.
+Product baseline dated 2026-12-12. Implementation notes updated for [v2.0.2](../CHANGELOG.md).
 
-**Verovo is the independent measurement and audit layer for AI agents: a buyer-side financial audit and task economics engine.**
-It connects technical usage, financial records and business outcomes to compute
-direct/shared task costs and cost per verified success. Verified monetary value
-supports ROI calculation; missing evidence remains explicit.
-It connects applicable charging rules, spending and usage records, delivery
-evidence and buyer requirements to support payment, reconciliation, acceptance,
-remediation and renewal decisions. Provider-side work extends from concrete
+**Document authority.** This file owns product scope and the current capability boundary. The [IPD baseline](ipd/README.md) owns the product decisions, the frozen scenario contract and the remediation plan. `ROADMAP.md` owns current focus; `docs/feature-status.md` owns implementation status. README, llms.txt, the website and the Skill reference these sources and do not redefine the product.
+
+**Verovo helps buyers check AI bills and decide which tools and sources to use again.** A buyer can verify a charge against the agreed price and still find that the work failed acceptance. For a renewal decision, compare full costs and accepted results on equivalent tasks.
+
+It starts from a delegated task, then connects the task's runs, tool decisions,
+attempts, operations, charges and independently accepted outcomes. It answers
+three questions without collapsing them into one score:
+
+| Layer | Question | Product output |
+| --- | --- | --- |
+| **Audit the Money** | Was the charge real, correctly calculated, authorized and properly dispositioned? | Supported recounts, independent buyer review, line-level spend actions, budget and stop-receipt evidence |
+| **Measure the Behavior** | What work happened between the task and the charge? | Task/run linkage, decision and execution identities, attempt/operation grain, retry and outcome coverage, cost per verified success |
+| **Attribute the Value** | Which tool, agent or workflow deserves the next comparable task? | Comparable cost and acceptance analysis, controlled local experiments and quality review; incremental value only when a valid intervention supports it |
+
+Verified monetary value supports ROI calculation; missing evidence remains explicit.
+The same records support payment, reconciliation, acceptance, remediation,
+renewal and procurement decisions. Provider-side work extends from concrete
 transactions rather than defining a second equal-priority market.
+
+### Buyer period decision chain (SC-AUDIT-001)
+
+For a supplier period, keep three judgments separate: **Contract Permissibility**
+(what the contract allows), **Transaction Verification** (which economic
+operations are evidenced) and **Amount Identification** (whether the evidence
+supports a unique payable amount). The buyer then records pay, hold, evidence
+request, dispute, renewal or replacement. See
+[SC-AUDIT-001](ipd/scenarios/SC-AUDIT-001.md). Delivery acceptance and control
+effectiveness are separate reports.
 
 ## Users and responsibilities
 
@@ -32,6 +52,29 @@ the criteria, observations and coverage actually reviewed.
 
 ## Objects and current focus
 
+The canonical object chain remains `Task → Decision Opportunity → Selection →
+Operation → Attempt → Outcome`; Candidate Set and Tool Presentation describe what
+was actually offered. Charges live in the financial case. Incremental value is a
+derived analysis, not another usage event. The research-facing names Exposure,
+Charge and Incremental Value do not create parallel core objects.
+
+The research map additionally distinguishes **eligible, retrieved, presented,
+selected, executed, verified and accepted** states. Retrieved and presented are
+different observations; presentation does not prove model attention, and repeated
+selection does not prove preference or loyalty. The long-term research coverage map covers
+Discovery, Behavior, Consumption, Outcome, Incremental Value and Portfolio. These
+are measurement views over the existing objects, not six new subsystems. Provider-
+side Tool Adoption Analytics is a future hypothesis; the product stays buyer-first
+to avoid confusing independent measurement with a supplier's commercial interest.
+
+The agent's optimization objective, the supplier's billing unit and the buyer's
+value measure are separate constructs. An agent may optimize for task success while
+a supplier charges per request and a buyer evaluates incremental accepted outcomes.
+AI-mediated advertising, where an advertiser pays to influence a human decision,
+is also distinct from agent-mediated consumption, where a principal pays for work
+performed on its behalf. The two systems may converge, but that possibility is not
+a current market fact.
+
 AI applications, coding agents, automation platforms, tools/APIs and model
 services are the long-term object map. AI support is an initial application
 scenario. Tool-period reconciliation is another concrete buyer task. Broader
@@ -50,11 +93,11 @@ It is not a universal contract parser, autonomous quality judge or refund system
 
 ## Keep these layers separate
 
-- Buyer-first, charges and delivery: product boundary.
+- Buyer-first, charges, behavior, delivery and value: product boundary.
 - Support, coding, automation, tools and models: objects and scenarios.
 - Ledger, rules, SDK, browser access and evidence hashes: capabilities.
-- A/B POCs, sample sizes and schedules: adjustable validation plans.
-- Open source, scoped projects and possible repeat service: operating models.
+- Controlled experiments, decision comparisons and routing profiles run locally. Production routing and real procurement decisions require separate validation.
+- Open source, repeated use and actual buyer dispositions: operating evidence.
 
 Provider upstream spend is a buyer task. Provider downstream billing work needs
 a specific dispute, revenue discrepancy or procurement requirement. Shared code
@@ -65,12 +108,14 @@ does not establish demand on both sides or a network effect.
 State the changed layer, previous scope, proposed scope, reason and review
 condition. New engineering capabilities or a narrow experiment do not silently
 replace this definition. Customer value, actual payment and repeat purchase are
-separate from engineering tests and open-source use.
+separate from engineering tests and open-source use. The north-star validation is
+a measurement changing a real payment, retention or procurement decision; report
+volume is not a substitute.
 
 The current [free measurement runs](https://roy-tong.github.io/Verovo/services.html)
-remain free and limited to measurement samples. Enterprise review scope and any
-fee are agreed for a concrete task; there is no fixed enterprise rate or recovery
-guarantee. See [commercial scope](commercial-narrative.md).
+remain free and limited to measurement samples. Verovo currently follows an
+open-source validation route; no fixed enterprise rate or recovery guarantee is
+published. See [commercial scope](commercial-narrative.md).
 
 ## Spend actions and Provider admission (implemented 2026-11-23)
 
@@ -78,7 +123,7 @@ The two product goals share an evidence base but not a single score. AI Spend As
 
 `spend-actions` projects an existing Audit Case into ready/evidence/review/unreviewed/partially_settled/settled work items with owner roles and per-currency amount coverage. Only versioned `charge_reviews` bound to normalized source content and contract versions can make a line ready for payment; legacy `clean_charge_lines` alone does not clear it. A Finding marked `realized` becomes settled only when an applied credit matches the finding amount, currency and charge identity; partial credit produces `partially_settled`. Actual payment or vendor review remains outside the tool. `provider check` validates adapter identity, version, readiness, source trust, resource limits, coverage, cleanup and raw snapshot digests. Local `admit` does not claim live connectivity, complete coverage or control effectiveness. See [feature status](feature-status.md) and [Provider contract](provider-contract.md).
 
-The next business validations are an actual buyer disposition on one period, stop-receipt reconciliation against subsequent charges on one authorized path, and one private two-tool procurement comparison. Runtime enforcement, public benchmarks and universal connectors are not current capabilities.
+The next business validations are an actual buyer disposition on one period, a real authorized stop-receipt reconciliation using `budget verify` against subsequent charges, and one private two-tool procurement comparison. The local receipt/monitor consistency verifier is implemented, but runtime enforcement, authenticated external evidence, public benchmarks and universal connectors are not current capabilities.
 
 ## Task economics
 
@@ -102,3 +147,10 @@ The candidate preserves the source bytes and SHA-256, the exact OCR text, line c
 This bridge neither verifies OCR accuracy nor upgrades vendor evidence into Buyer Verified. The generic counts-only `recount` adapter is not a universal invoice target, and `review` still needs its own explicit criteria and local observations. Booking, close review and signoff do not execute or authorize payment or refunds. See [the OCR command contract](../buyer-ledger/docs/ocr-golden-chain.md).
 
 The complex fixture covers shared API keys, seat fees, buyer-accepted and rejected delivery, and vendor-claimed value. It verifies fully loaded cost and Cost per Verified Success while leaving ROI unknown. This fixture is synthetic, not a production customer result. Real supplier data, FX, general contract parsing, arbitrary invoice formats, external identity/signature verification and OCR accuracy remain unverified.
+
+## Trial routing and clearing scope (2026-12-23)
+
+- **Changed layer:** measurement-driven decision outputs and trial settlement, added to the existing behavior/economics views. The previous scope did not include candidate-slot/context-survival projections, machine-readable routing menus or fixed-pool trial clearing.
+- **Scope now:** local candidate and content audits, priced route benchmarks, draft or named-active routing profiles, provider-blinded aggregate diagnostics and integer-minor trial settlement. These outputs reuse existing task economics and evidence contracts rather than introducing a production gateway, second financial ledger or automatic router.
+- **Reason:** make measurement actionable for the next comparable task while keeping charges, context survival, buyer acceptance and commercial outcomes separately reviewable.
+- **Review condition:** production routing, payment, realized savings and independent-audit claims require separate host authorization, real task evidence and business acceptance. A routing JSON, `TRIAL` settlement or first-party Proof Bundle does not establish any of them.

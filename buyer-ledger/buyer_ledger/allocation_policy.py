@@ -20,9 +20,11 @@ import hashlib
 import io
 import json
 from datetime import datetime, timezone
-from decimal import Decimal, ROUND_DOWN, ROUND_HALF_UP, ROUND_UP, InvalidOperation
+from decimal import Decimal, ROUND_DOWN, ROUND_HALF_UP, ROUND_UP
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
+
+from .allocation_charges import AllocationError, _dec, _text, normalize_charges
 
 SCHEMA = "verovo.allocation-policy/1"
 RESULT_SCHEMA = "verovo.allocation-result/1"
@@ -56,21 +58,9 @@ BOUNDARY = (
 _ROUND = {"down": ROUND_DOWN, "nearest": ROUND_HALF_UP, "up": ROUND_UP}
 
 
-class AllocationError(ValueError):
-    """An allocation rule or input violated a stable, reportable contract."""
-
-    def __init__(self, message: str, code: str = "INPUT_REQUIRED") -> None:
-        super().__init__(message)
-        self.code = code
-
-
 # ---------------------------------------------------------------------------
 # helpers
 # ---------------------------------------------------------------------------
-
-def _text(value: Any) -> str:
-    return str(value if value is not None else "").strip()
-
 
 def _now_iso(now: Optional[datetime] = None) -> str:
     if now is None:
@@ -92,26 +82,10 @@ def _deep(value: Any) -> Any:
     return json.loads(json.dumps(value, ensure_ascii=False))
 
 
-def _dec(value: Any, field: str) -> Decimal:
-    if value is None or _text(value) == "":
-        raise AllocationError("%s is required" % field)
-    if isinstance(value, float):
-        raise AllocationError("refuse float in %s: pass a decimal string" % field,
-                              "FLOAT_REFUSED")
-    try:
-        parsed = Decimal(_text(value))
-    except InvalidOperation as exc:
-        raise AllocationError("%s is not a decimal string: %r" % (field, value),
-                              "DECIMAL_INVALID") from exc
-    if not parsed.is_finite():
-        raise AllocationError("%s must be finite" % field, "DECIMAL_INVALID")
-    return parsed
-
-
 def _money(value: Optional[Decimal]) -> Optional[str]:
     if value is None:
         return None
-    return format(value.quantize(Decimal("0.0001")), "f")
+    return format(value.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP), "f")
 
 
 def _csv_safe(value: Any) -> str:
@@ -240,7 +214,7 @@ def validate_policy(policy: Dict[str, Any]) -> Dict[str, Any]:
     if not isinstance(categories, list):
         raise AllocationError("exclusion_rule.categories must be a list",
                               "POLICY_INVALID")
-    normalized["exclusion_rule"]["categories"] = [_text(item)
+    normalized["exclusion_rule"]["categories"] = [_text(item).lower()
                                                  for item in categories if _text(item)]
     default_hash = normalized.get("policy_hash") or policy_hash(normalized)
     computed = policy_hash(normalized)
@@ -425,33 +399,7 @@ def allocate(policy: Dict[str, Any], *, charges: Any, driver: Any,
                    if item["code"] in ("SOURCE_HASH_MISSING", "RULE_MAP_HASH_MISSING",
                                        "POLICY_HASH_MISMATCH")]
 
-    currency = _text(block.get("currency")).upper()
-    charge_rows: List[Dict[str, Any]] = []
-    for index, raw in enumerate(block["charges"]):
-        if not isinstance(raw, dict):
-            raise AllocationError("charge #%d must be an object" % index,
-                                  "INPUT_INVALID")
-        charge_id = _text(raw.get("charge_id"))
-        if not charge_id:
-            raise AllocationError("charge #%d needs charge_id" % index,
-                                  "INPUT_INVALID")
-        amount = _dec(raw.get("amount"), "charge %s amount" % charge_id)
-        row_currency = _text(raw.get("currency")).upper() or currency
-        if currency and row_currency and row_currency != currency:
-            raise AllocationError("charge %s currency %s != %s"
-                                  % (charge_id, row_currency, currency),
-                                  "CURRENCY_MISMATCH")
-        currency = currency or row_currency
-        if not row_currency:
-            raise AllocationError("charge %s needs a currency" % charge_id,
-                                  "INPUT_INVALID")
-        charge_rows.append({
-            "charge_id": charge_id,
-            "amount": amount,
-            "category": _text(raw.get("category")) or "usage",
-            "cost_center": _text(raw.get("cost_center")),
-            "currency": row_currency,
-        })
+    currency, charge_rows = normalize_charges(block, block.get("currency"))
 
     driver_metric = _text(driver_block.get("metric_code"))
     driver_unit = _text(driver_block.get("unit"))
@@ -484,7 +432,7 @@ def allocate(policy: Dict[str, Any], *, charges: Any, driver: Any,
         driver_values[key] = value
     driver_total = sum(driver_values.values(), Decimal("0"))
 
-    excluded = {_text(item) for item in
+    excluded = {_text(item).lower() for item in
                 normalized["exclusion_rule"].get("categories") or []}
     charges_total = sum((row["amount"] for row in charge_rows), Decimal("0"))
     non_allocatable_items: List[Dict[str, Any]] = []
@@ -492,19 +440,19 @@ def allocate(policy: Dict[str, Any], *, charges: Any, driver: Any,
     unallocated_items: List[Dict[str, Any]] = []
     for row in charge_rows:
         if row["category"] in excluded:
-            non_allocatable_items.append({
-                "charge_id": row["charge_id"], "category": row["category"],
-                "amount": _money(row["amount"]),
-                "reason": "EXCLUDED_CATEGORY"})
+            non_allocatable_items.append({"charge_id": row["charge_id"], "category": row["category"],
+                                          "amount": _money(row["amount"]), "reason": "EXCLUDED_CATEGORY"})
+            continue
+        if row["category"] == "overhead" and normalized["overhead_handling"] == "exclude":
+            non_allocatable_items.append({"charge_id": row["charge_id"], "category": row["category"],
+                                          "amount": _money(row["amount"]), "reason": "OVERHEAD_EXCLUDED"})
             continue
         if row["amount"] < 0 and normalized["negative_amount_handling"] == "reject":
-            raise AllocationError(
-                "negative charge %s rejected by policy" % row["charge_id"],
-                "NEGATIVE_AMOUNT_REJECTED")
+            raise AllocationError("negative charge %s rejected by policy" % row["charge_id"],
+                                  "NEGATIVE_AMOUNT_REJECTED")
         if row["amount"] < 0 and normalized["negative_amount_handling"] == "hold_unallocated":
-            non_allocatable_items.append({
-                "charge_id": row["charge_id"], "category": row["category"],
-                "amount": _money(row["amount"]), "reason": "NEGATIVE_HELD"})
+            non_allocatable_items.append({"charge_id": row["charge_id"], "category": row["category"],
+                                          "amount": _money(row["amount"]), "reason": "NEGATIVE_HELD"})
             continue
         allocatable.append(row)
 
@@ -518,14 +466,17 @@ def allocate(policy: Dict[str, Any], *, charges: Any, driver: Any,
                            amount: Decimal) -> None:
         unit_cost = (amount / value).quantize(Decimal("0.0001"),
                                               rounding=ROUND_HALF_UP)
-        allocations.append({
+        item = {
             "charge_id": row["charge_id"],
             "cost_center": center,
             "driver_value": _money(value),
             "amount": _money(amount),
             "unit_cost": format(unit_cost, "f"),
             "currency": row["currency"],
-            "unit_cost_verifiable": False})
+            "unit_cost_verifiable": False}
+        if row.get("line_id"):
+            item["line_id"] = row["line_id"]
+        allocations.append(item)
 
     if state != "approved":
         for row in allocatable:
@@ -544,14 +495,15 @@ def allocate(policy: Dict[str, Any], *, charges: Any, driver: Any,
     else:
         centers = sorted(driver_values)
         for row in allocatable:
+            if row["category"] == "idle" and normalized["idle_handling"] == "hold_unallocated":
+                unallocated_items.append({"charge_id": row["charge_id"], "cost_center": row["cost_center"] or None,
+                                          "amount": _money(row["amount"]), "reason": "IDLE_HELD_UNALLOCATED"})
+                continue
             if row["cost_center"]:
                 value = driver_values.get(row["cost_center"])
                 if not value:
-                    unallocated_items.append({
-                        "charge_id": row["charge_id"],
-                        "cost_center": row["cost_center"],
-                        "amount": _money(row["amount"]),
-                        "reason": "DRIVER_MISSING"})
+                    unallocated_items.append({"charge_id": row["charge_id"], "cost_center": row["cost_center"],
+                                              "amount": _money(row["amount"]), "reason": "DRIVER_MISSING"})
                     continue
                 _append_allocation(row, row["cost_center"], value,
                                    _round_amount(row["amount"], quantum, mode))
@@ -688,10 +640,8 @@ def _roi(policy: Dict[str, Any], economics: Optional[Dict[str, Any]],
     if cost == 0:
         return {"value": None, "reason": "ZERO_COST"}
     value = (benefit / cost).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
-    return {"value": format(value, "f"),
-            "benefit_amount": _money(benefit),
-            "cost_amount": _money(cost),
-            "reason": None,
+    return {"value": format(value, "f"), "benefit_amount": _money(benefit),
+            "cost_amount": _money(cost), "reason": None,
             "note": "ROI 是可复核比值，不代表因果归因。"}
 
 

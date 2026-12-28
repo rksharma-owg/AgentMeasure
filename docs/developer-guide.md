@@ -70,7 +70,9 @@ reliability reports get distorted.
 
 ---
 
-## External provider trials
+## External provider trials (historical hypothesis)
+
+> Provider-first product work is a mid-2026 hypothesis, not the current commercial line. Current scope is buyer-first independent verification; see [IPD baseline](ipd/README.md). The provider SDK and measurement design remain open reference material.
 
 Start smaller than a trial: **send a trace, get a measurement check** — 20–100 anonymized trace/log rows (or a public export), mapped locally, with a short report of what safely counts as attempts vs operations, where retries may inflate usage, and what the telemetry cannot prove. No SDK, no integration; raw data stays local unless you explicitly authorize sharing a sanitized sample. A sample check is not a full audit and claims no causal effect.
 
@@ -82,7 +84,7 @@ A trial can stay fully local, requires no agent-side install, and can start with
 
 **Best feedback:** a concrete trace, counterexample, or field that cannot be measured safely.
 
-→ The formal offer, schedule, and FAQ live in **[product/AUDIT.md](../product/AUDIT.md)** · apply in **[Issue #2 — Looking for 3 MCP/API providers for external measurement runs](https://github.com/roy-tong/verovo/issues/2)**.
+→ The formal offer, schedule, and FAQ live in **[product/AUDIT.md](../product/AUDIT.md)** · apply in **[Issue #2 — Looking for 3 MCP/API providers for external measurement runs](https://github.com/roy-tong/Verovo/issues/2)**.
 
 ---
 
@@ -272,13 +274,13 @@ defines the agent-to-agent boundary the object model was missing.
 ## Try the standard
 
 ```bash
-git clone https://github.com/roy-tong/verovo && cd Verovo
+git clone https://github.com/roy-tong/Verovo && cd Verovo
 python3 conformance/runners/run_metrics.py   # metric vectors (M2.2 / M2.5 / M4.1)
 python3 verify_vectors.py                     # verification / correlation / operation vectors
 python3 registry/validate_entities.py         # validate the machine-readable registry
 ```
 
-## Product MVP — first real measurement (in development)
+## Product MVP — historical provider-first measurement (not current product)
 
 The first product path is **Remote MCP / API Capability Measurement**: an
 [Verovo Provider SDK](../sdk/) (`@verovo/mcp`) that emits observations from
@@ -308,7 +310,7 @@ Scope and acceptance: [product/MVP.md](../product/MVP.md) · SDK contract:
 Verovo/
 ├── standard/          # the normative standard (CORE / METRICS / QUALITY / DATA / ...)
 ├── extensions/        # experimental, non-normative profiles (COMMERCIAL.md)
-├── product/           # product architecture (SDK / hosted analytics, in development)
+├── product/           # historical provider-first docs; not the current product line
 ├── whitepaper/        # methodology papers (EN/CN)
 ├── conformance/       # language-neutral test vectors + runners
 ├── reference/         # reference implementation (collector + adapters)
@@ -345,8 +347,8 @@ The roadmap runs on two tracks — the standard (0.4 objects & quality → 0.5 u
 
 ## Contribute
 
-- **Join the community**: [Discussions](https://github.com/roy-tong/verovo/discussions) — categories: Metric Semantics · Runtime Observation · Experiments · Capability Economy · Implementers; ground rules in [docs/DISCUSSIONS.md](../docs/DISCUSSIONS.md)
-- **Where to start**: the open debate on [Strict Qualified Usage as the default](https://github.com/roy-tong/verovo/discussions/1), or [onboard the first external Provider](https://github.com/roy-tong/verovo/issues/2)
+- **Join the community**: [Discussions](https://github.com/roy-tong/Verovo/discussions) — categories: Metric Semantics · Runtime Observation · Experiments · Capability Economy · Implementers; ground rules in [docs/DISCUSSIONS.md](../docs/DISCUSSIONS.md)
+- **Where to start**: the open debate on [Strict Qualified Usage as the default](https://github.com/roy-tong/Verovo/discussions/1), or [onboard the first external Provider](https://github.com/roy-tong/Verovo/issues/2)
 - **Propose standard changes**: `proposals/` (AUP: Draft → Discussion → Accepted → Experimental → Stable)
 - **Report measurement discrepancies**: `reports/` (Discrepancy Report template)
 - **Fix the reference implementation**: PRs must pass all `conformance/` vectors

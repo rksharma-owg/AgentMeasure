@@ -1,55 +1,92 @@
 # Verovo
 
-> Verovo is the independent measurement and audit layer for AI agents. Review one supplier period, prepare line-level spend actions, check delivery and measure task economics. Financial correctness, authorization, delivery, economic value and the buyer's actual decision remain separate.
+> Verovo is an open-source, local-first tool for buyers to check AI bills and compare tools and sources against accepted tasks. Start with one supplier, account, currency and billing period. Separate the payment decision from the renewal decision.
 
-OVO family boundary: Prove Anything is the family-level result-proof protocol candidate; an agent saying “done” remains a claim to verify. Verified Capability Factory is a gated research candidate, not a Verovo dependency. Verovo stays buyer-first and is not becoming a generalized verification platform; charges, delivery, coverage and buyer decisions remain separate.
+The synthetic `verovo review --sample` shows why. The USD 100 invoice matches the agreement, but five tasks required human takeover against a limit of two, and a completion record is missing. The result is CHARGES PASS and DELIVERY FAIL.
+
+Use `route-bench` for priced comparisons, `route-compile` for a draft shortlist and `content-audit` for source checks. Separate presentation, citation, changes under removal and purchase evidence. The offline adapters leave production routing unchanged. `pool-settle` simulates allocations without transfers. An independent directory with no paid placement and any revenue sharing are [long-term proposals](docs/commercial-narrative.md).
+
+## Three measurement layers
+
+- **Audit the Money**: supported charge recounts, independent buyer review, anomaly records, line-level spend actions, and budget/stop-receipt evidence. Answer whether a charge should be paid, held or sent back for evidence.
+- **Measure the Behavior**: task/run linkage, decision and execution identities, attempt-versus-operation counts, retry and outcome coverage, and cost per verified success. Answer what work happened between the task and the charge.
+- **Attribute the Value**: comparable cost and acceptance analysis, controlled local experiments, interval statistics and quality review. Answer which option deserves the next comparable task. Incremental value requires a valid intervention; descriptive comparisons do not establish it.
+
+Verovo is buyer-first. Financial correctness, control, delivery and economic value are independent conclusions. Unknown cost, outcome and ROI stay unknown. Existing gateways and runtimes execute controls; Verovo checks their scope, readback and subsequent evidence rather than becoming another gateway.
 
 ## Start here
 
-- [Website](https://roy-tong.github.io/Verovo/): overview and local quickstart
-- Period proof: `verovo proof export --bundle PERIOD --out NEW_DIR --by NAME`, then `verovo proof replay NEW_DIR --bundle PERIOD`; replay verifies input hashes and recomputes canonical output, returns EXPIRED on changed inputs, and never modifies either directory.
-- [Services](https://roy-tong.github.io/Verovo/services.html): free measurement-run scope, inputs and turnaround
-- [FAQ（中文）](https://roy-tong.github.io/Verovo/faq.html): Chinese answers to common queries (AI bill checking, API cost recount, open-source reconciliation tools, AI-support billing disputes) with sourced numbers; FAQPage structured data
-- [Tool bill coverage](https://roy-tong.github.io/Verovo/tools.html): cataloged tool billing models for buyer tasks; provider work is a conditional extension. Cataloged is not live-validated.
-- [Healthcheck](https://github.com/roy-tong/verovo/blob/main/healthcheck/README.md): local session checks, sharing and supported commands; install from PyPI `pipx install verovo`
-- [SDK](https://github.com/roy-tong/verovo/blob/main/sdk/README.md): Provider SDK `@verovo/mcp` on npm, independently versioned
-- [Release notes](https://roy-tong.github.io/Verovo/releases.html): independent package versions and dated releases
-- [AI invoice reconciliation](https://roy-tong.github.io/Verovo/blog/ai-invoice-reconciliation.html): three-step method, seven failure modes and a free browser recount; the reproducible sample lives in `buyer-ledger/examples/ai-invoice-reconciliation`
-- [Per-resolution bills](https://roy-tong.github.io/Verovo/blog/resolution-bill-check.html): who attested each resolution, and how to check that bill locally
+- [README](README.md): product narrative, three layers, offline sample and evidence. [中文](README.zh-CN.md)
+- [Product definition](docs/product-definition.md): task-centered scope and independent conclusions.
+- [Feature status](docs/feature-status.md): current local capability and customer-validation gaps.
+- [IPD baseline](docs/ipd/README.md): product decisions, the frozen SC-AUDIT-001 scenario and the remediation task pack.
+- [Buyer review guide](docs/buyer-review.md): explicit criteria and local observations.
+- [Task economics](docs/task-economics.md): cost per verified success and open-evidence rules.
+- [R&D plan](docs/development-plan.md): contracts, modules, experiments, release gates and acceptance. [中文](docs/development-plan.zh-CN.md)
+- [Replayable period](https://roy-tong.github.io/Verovo/examples/replayable-period.html): synthetic proof chain.
+- [Claims and reproductions](https://roy-tong.github.io/Verovo/claims.html): dated public measurement evidence.
 
-## Measurement and evidence
+## Entry points
 
-- [Core](https://github.com/roy-tong/verovo/blob/main/standard/CORE.md): objects, grains and invariants
-- [Metrics](https://github.com/roy-tong/verovo/blob/main/standard/METRICS.md): metric contracts
-- [VSS-1](https://github.com/roy-tong/verovo/blob/main/standard/SETTLEMENT.md): settlement statement semantics
-- [Quality](https://github.com/roy-tong/verovo/blob/main/standard/QUALITY.md): evidence and claim discipline
-- [Conformance pack](https://github.com/roy-tong/verovo/blob/main/conformance/pack/README.md): supported checks and fixture requirements
-- [Claims index](https://roy-tong.github.io/Verovo/claims.html): dated reproductions, corrections and upstream responses
-- [Vocabularies](https://github.com/roy-tong/verovo/blob/main/registry/vocabularies.yaml): canonical enums
-- [Metric registry](https://github.com/roy-tong/verovo/blob/main/registry/metrics.yaml): machine-readable contracts
+<!--OVO:verovo-stable-->
+```bash
+pipx install verovo==2.2.0
+verovo review --sample
+```
+<!--/OVO:verovo-stable-->
 
-- [Commercial scope](https://github.com/roy-tong/verovo/blob/main/docs/commercial-narrative.md): buyer tasks, provider incentives, partners and open-source boundaries
+The advanced commands below use placeholders for local input files and output paths.
 
-## Product definition and buyer review
+```bash
+verovo review --sample --html buyer-review.html --json buyer-review.json
 
-- [Product definition](https://github.com/roy-tong/verovo/blob/main/docs/product-definition.md): independent agent spend audit and value measurement, with separate financial, control, delivery and economic conclusions.
-- [Spend action list](https://github.com/roy-tong/verovo/blob/main/schemas/spend-action-list.schema.json): ready/evidence/review/unreviewed/settled work items from an existing Audit Case; no payment execution or authorization.
-- [Provider contract](https://github.com/roy-tong/verovo/blob/main/docs/provider-contract.md): local adapter admission, version, limits, coverage and cleanup; no live-connectivity claim.
-- [Buyer review guide](https://github.com/roy-tong/verovo/blob/main/docs/buyer-review.md): local criteria and JSON evidence; separate verdicts, hashes and offline reports.
-- [Synthetic buyer report](https://roy-tong.github.io/Verovo/examples/buyer-review.html): charge match, unmet delivery requirement and missing evidence, kept separate.
-- [Replayable synthetic period](https://roy-tong.github.io/Verovo/examples/replayable-period.html): Intake → Recompute → Review → Decide, with delivery UNKNOWN and the buyer decision UNPROVEN.
-- Local quickstart: `pipx install verovo && verovo review --sample --html buyer-review.html`.
+# Source checkout for task economics
+python3 healthcheck/verovo economics \
+  --case examples/task-economics.json \
+  --json economics.json --markdown economics.md
 
-## Service and evidence limits
+# Monitoring and independent budget/control evidence
+verovo monitor freeze-baseline --file USAGE --state STATE
+verovo monitor track --file USAGE --state STATE
+verovo budget check --state STATE --budget BUDGET_JSON
+verovo budget verify --state STATE --decision DECISION --receipt RECEIPT
 
-Analysis runs locally. Sharing is a user choice after inspection. Existing sample-based measurement runs are free with their published scope. Enterprise charge/delivery reviews require a concrete task, agreed scope and any individually agreed fee; no fixed price or recovery guarantee is published. Delivery review does not require a billing error. Rule applicability and source truth require human review.
+# Controlled local comparison and optimization review
+verovo experiment run --contract CONTROLLED_TASK_RUN --out NEW_DIR
+verovo optimize-verify --baseline BASE --final FINAL --contract REVIEW_JSON
 
-Summary counts support interpretation, not guaranteed root-cause diagnosis. Core FMT-002 does not verify token/cache semantics, invoice amounts or pricing accuracy. Missing evidence remains UNPROVABLE. Technical findings and synthetic fixtures are not customer value or paid-demand proof.
+# Routing benchmark, pre-authorized profiles, diagnostics, content audit & pool settlement (v2.0.0)
+verovo route-bench --case ROUTE_BENCH_JSON --json BENCH_JSON --html BENCH_HTML
+verovo route-compile --case ROUTE_BENCH_JSON --policy POLICY_JSON --out PROFILE_JSON
+verovo provider diagnostic --case DIAG_JSON --provider PROVIDER --authorized-by NAME --json DIAG_OUT --html DIAG_HTML
+verovo content-audit --case CONTENT_JSON --json
+verovo pool-settle --case POOL_JSON --out SETTLEMENT_JSON
+verovo family-period --case PERIOD_JSON --json PERIOD_OUT --proof-out PROOF_DIR --by NAME
+verovo proof replay PROOF_DIR
 
-## Further reference
+# Evidence, review-priority, control and decision projections
+verovo evidence-review --case EVIDENCE_CASE --json
+verovo review-queue --file REQUESTS --json
+verovo control-coverage --case CONTROL_CASE --json
+verovo experiment-pairs --case PAIRED_EXPERIMENT --json
+verovo decision-utility --case DECISION_CASE --json
+```
 
-- [Roadmap](https://github.com/roy-tong/verovo/blob/main/ROADMAP.md): current focus and deferred work
-- [Buyer reconciliation](https://roy-tong.github.io/Verovo/first-look.html): buyer task-fit discussion and supported scope; no standard package or guaranteed recovery
-- [Lab](https://github.com/roy-tong/verovo/blob/main/lab/README.md): existing experimental toolkit
-- [Contributing](https://github.com/roy-tong/verovo/blob/main/CONTRIBUTING.md): contribution and AI-use rules
-- [Agent instructions](https://github.com/roy-tong/verovo/blob/main/AGENTS.md): invariants and required checks
+The buyer review and task economics demos are synthetic. The [144-question FiQA replay](healthcheck/verovo_healthcheck/fixtures/fiqa-frozen-144/fiqa-source-manifest.json) uses frozen research records. Real production control needs an authorized external runtime and subsequent-spend reconciliation. A local experiment with no observed saving is a valid inconclusive or rollback result, not a failure to hide.
+
+## Measurement references
+
+- [CORE](standard/CORE.md): task, decision opportunity, candidate set, presentation, selection, operation, attempt, delegation and outcome grains. Exposure is the research-facing name for Tool Presentation, not a parallel object.
+- [Metrics](standard/METRICS.md): metric contracts.
+- [Quality](standard/QUALITY.md): evidence and claim discipline.
+- [Provider contract](docs/provider-contract.md): local adapter admission and coverage.
+- [Tool Search adapters](docs/tool-search-routing.md): offline OpenAI, Anthropic and LiteLLM adapters consuming `verovo.routing-profile/1`.
+- [Conformance](conformance/README.md): protocol vectors and reproduction (`verify_vectors.py` covers receipt, correlation, operation and pool-settlement vectors).
+- [Roadmap](ROADMAP.md): current focus and deferred work.
+- [AGENTS.md](AGENTS.md): invariants and required checks.
+
+## Evidence and next validation
+
+The [source audit](campaigns/audit-report-2026-09.md) covers roughly 110 repositories, 65+ findings and five recurring accounting errors. This proves technical measurement, not customer savings or paid adoption. A separate USD 4.50 synthetic difference demonstrates pricing-rule correctness; it is not a customer loss or recovery.
+
+Next validation covers eligible, retrieved, presented, ordered and selected records in one real harness, evidence-tiered charge conclusions, metric-sensitivity review queues, blinded tool replacement, an authorized stop with subsequent-spend reconciliation, one real supplier period and a recorded buyer disposition. Calibrated incremental value and measurement-driven routing remain research directions. Longitudinal portfolio measurement covers repeat selection, replacement, task-category expansion and dependency concentration across periods; repeat selection does not establish loyalty and presentation does not establish model attention.
