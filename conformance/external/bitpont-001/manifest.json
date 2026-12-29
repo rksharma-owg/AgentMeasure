@@ -1,0 +1,22 @@
+[
+    {
+        "file": "bitpont-001.events.jsonl",
+        "sha256": "57e063d1cbf5a4214791b9bead26b3f35eccc26ca59e6569e87b678063c99c7c",
+        "bytes": 11018
+    },
+    {
+        "file": "bitpont-001.expected.json",
+        "sha256": "532236c75a8ff4e8c4f7c433a0d2d6aa4415d3ff1848f39abb00dfa00a9fcada",
+        "bytes": 2675
+    },
+    {
+        "file": "MAPPING.md",
+        "sha256": "382c549c41187a28a53ed984ea9749de679c2a081bfcbad057359671bd02de9c",
+        "bytes": 3116
+    },
+    {
+        "file": "README.txt",
+        "sha256": "f1915ff0ec69aa4dc99555a1a713baceefa99847f905192a4ecb795d8aa1f2d2",
+        "bytes": 830
+    }
+]
