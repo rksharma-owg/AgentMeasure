@@ -95,10 +95,13 @@ def main() -> int:
             ungrouped = [r for r in invs if r["operation_id"] is None and r["operation_resolution"] == "unknown"]
             check("resolved operation_ids == ['op0', 'op1']", resolved_ids == expected["resolved_operation_ids"], str(resolved_ids))
             check("ungrouped attempts == 6 (operation_id IS NULL, resolution=unknown)", len(ungrouped) == 6, f"got {len(ungrouped)}")
+            contexts = [r["attempt_context"] for r in invs]
+            check("all 10 invocations have attempt_context == 'synthetic'", len(contexts) == 10 and all(c == "synthetic" for c in contexts), str(contexts))
 
-            print("bitpont-001 guard 3: aggregator preserves uncertainty")
+            print("bitpont-001 guard 3: aggregator preserves uncertainty & synthetic/production separation")
             summary = compute(conn, project_id="bitpont-synthetic-001", days=3650)
             check("attempts == 10", summary["attempts"] == expected["attempts"], str(summary["attempts"]))
+            check("production_context_attempts == 0", summary["production_context_attempts"] == expected["production_context_attempts"], str(summary.get("production_context_attempts")))
             check("outcome_shares == 5 success / 5 failure", summary["outcome_shares"] == expected["outcome_counts"], str(summary["outcome_shares"]))
             check("resolved_operations == 2", summary["resolved_operations"] == expected["resolved_operations"], str(summary["resolved_operations"]))
             check("unresolved_attempts == 6", summary["unresolved_attempts"] == expected["unresolved_attempts"], str(summary["unresolved_attempts"]))

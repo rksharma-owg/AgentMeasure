@@ -1,7 +1,9 @@
-DRAFT — pending review and final wording/attribution approval by @bitpont before merge.
+DRAFT — kept in draft for @bitpont review. Final wording, attribution, and merge approval remain open.
 
 External conformance fixture: bitpont-001
+Attribution (draft): Synthetic example contributed by Bitpont, a LiMiT product
 Source: https://github.com/roy-tong/Verovo/issues/6#issuecomment-8106279946
+Lookup documentation: https://www.bitpont.com/developers/mcp-endpoints/tokens/
 Claim boundary: synthetic test vector only (simulated timestamps 2026-01-01T00:00:00Z..00:00:19Z); no production traffic.
 
 Files:

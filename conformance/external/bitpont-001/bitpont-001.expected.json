@@ -43,7 +43,9 @@
     "usage_context": "synthetic",
     "qualification_status": {
       "unknown": 10
-    }
+    },
+    "attempt_context_all_synthetic": true,
+    "production_context_attempts": 0
   },
   "must_report_unprovable": [
     {
@@ -68,5 +70,7 @@
     "no zero for unobserved retries among c4..c9",
     "no consumption or intended-asset selection claim from a successful lookup response",
     "no production traffic rollup from synthetic usage_context rows"
-  ]
+  ],
+  "attribution_draft": "Synthetic example contributed by Bitpont, a LiMiT product",
+  "lookup_documentation": "https://www.bitpont.com/developers/mcp-endpoints/tokens/"
 }
