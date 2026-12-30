@@ -6,17 +6,17 @@
     },
     {
         "file": "bitpont-001.expected.json",
-        "sha256": "ad4975a536eb23b58e5454e6ba29a554f25f116bb69c7365ac88fe510c609803",
-        "bytes": 2926
+        "sha256": "023758b2a0d6359da6ab9b1c6452dd6de64b0c18693da3f3186fed6fa52c2e30",
+        "bytes": 2816
     },
     {
         "file": "MAPPING.md",
-        "sha256": "8da1402782b3aef46ba67125ca30fd3bdf08ef5a74c7f0b38c107fcf5df3090b",
-        "bytes": 3614
+        "sha256": "755c4c0dfceea9a40cc3ca6c260e35c71e64f601559fbf9ecc1ca0f86c62f464",
+        "bytes": 3457
     },
     {
         "file": "README.txt",
-        "sha256": "464c7de5aa8f2657b9a949310427db366512dcfef9f1e58bdcd2f5fc06b38df8",
-        "bytes": 1003
+        "sha256": "506e14df35c365c53b1156950a424d390150d89ce6b92b6602b19cb5972a1663",
+        "bytes": 883
     }
 ]

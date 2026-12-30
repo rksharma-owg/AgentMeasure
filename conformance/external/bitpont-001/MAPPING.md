@@ -1,8 +1,6 @@
-# bitpont-001 — Draft Mapping Note (Pending Review)
+# bitpont-001 — Mapping Note
 
-> **DRAFT STATUS:** Kept in draft for `@bitpont` review. Final wording, attribution, and merge approval remain open.
-
-- **Attribution (draft):** Synthetic example contributed by Bitpont, a LiMiT product
+- **Attribution:** Synthetic example contributed by Bitpont, a LiMiT product
 - **Source:** [Verovo #6 comment (2026-12-26)](https://github.com/roy-tong/Verovo/issues/6#issuecomment-8106279946)
 - **Surface modelled:** `mcp_tool:bitpont_findAssets` (`com.bitpont`) — see the [Bitpont lookup documentation](https://www.bitpont.com/developers/mcp-endpoints/tokens/) for what the tool returns.
 - **Sample:** `bitpont-001.events.jsonl` — 20 canonical rows (`spec_version: verovo-0.4`), simulated timestamps `2026-01-01T00:00:00Z` through `2026-01-01T00:00:19Z`.
@@ -17,7 +15,7 @@ Whether the measurement report **preserves uncertainty** when all five `failure 
 - **Ungrouped attempts:** 6 (`c4`–`c9`) remain `operation_id = NULL`, `operation_resolution = "unknown"`.
 - **Total operations:** Indeterminate (must not be inferred from timing proximity).
 
-## Five Mapping Answers (Draft)
+## Five Mapping Answers
 
 1. **One attempt:** One received `bitpont_findAssets` lookup, paired as `attempt_started` + `attempt_completed` via `payload.tool_call_id` (`c0`–`c9`).
 2. **Operation grouping:** Only explicit `payload.operation_id` values group attempts (`op0`, `op1` are synthetic labels here); calls without `operation_id` stay ungrouped.

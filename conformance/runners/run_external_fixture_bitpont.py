@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""External fixture conformance (DRAFT): bitpont-001 — preserving grouping uncertainty.
+"""External fixture conformance: bitpont-001 — preserving grouping uncertainty.
 
+Attribution: Synthetic example contributed by Bitpont, a LiMiT product
 Source: https://github.com/roy-tong/Verovo/issues/6#issuecomment-8106279946
-Draft status: pending review and final wording/attribution approval by @bitpont.
 
 Verifies that on 20 synthetic canonical observations (10 attempts = 5 identical-looking
 failure -> success pairs), the canonical ingest + fail-closed correlator + aggregator:
